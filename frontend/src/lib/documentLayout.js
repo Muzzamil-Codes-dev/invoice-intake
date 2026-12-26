@@ -2,6 +2,9 @@
 import { LAYOUT_COLUMNS, OPTIONAL_COLUMNS } from "../words.js";
 import { inSentence } from "./documentReview.js";
 
+/** The name of the tick box for a file without bank details. */
+export const NO_BANK = "no_bank_details";
+
 export const layoutId = (name) => `layout-${name}`;
 
 /** Column names someone can choose. Two with the same name cannot be told apart. */
@@ -36,7 +39,7 @@ export const mapFrom = (choices, { delimiter, encoding }) => ({
 });
 
 /** What is still open: `[{text, target}]`, `target` being the id of the control. */
-export function whatLayoutNeeds({ carrierId, choices }) {
+export function whatLayoutNeeds({ carrierId, choices, hasNoBank = false }) {
   const needs = [];
   const need = (name, text) => needs.push({ text, target: layoutId(name) });
   if (!carrierId) need("carrier", "Choose the carrier");
@@ -48,5 +51,6 @@ export function whatLayoutNeeds({ carrierId, choices }) {
   }
   if (!choices.date_order) need("date_order", "Choose the date order");
   if (!choices.decimal_mark) need("decimal_mark", "Choose the decimal mark");
+  if (!choices.columns.bank_account && !hasNoBank) need(NO_BANK, "Confirm that it has no bank details");
   return needs;
 }

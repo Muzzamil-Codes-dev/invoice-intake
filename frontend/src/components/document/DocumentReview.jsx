@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { loadDocument } from "../../api.js";
+import { loadDocument, withLostAnswer } from "../../api.js";
 import { NOTE_ID, lineFields, reasonKey, splitReasons, whatIsNeeded } from "../../lib/documentReview.js";
 import { useReview, useSending } from "../../lib/documentState.js";
 import { useLeaveGuard } from "../../router.jsx";
@@ -50,7 +50,13 @@ export default function DocumentReview({ document, onDecided, onOpenLatest }) {
     loading.send(async () => {
       setWasRefused(false);
       const accepted = duplicate ? [] : reasons.filter((reason) => ticks.has(reasonKey(reason)));
-      const result = await loadDocument(document.id, { corrections, accepted, note });
+      const { answer: result, decided } = await withLostAnswer(document.id, () =>
+        loadDocument(document.id, { corrections, accepted, note }),
+      );
+      if (decided) {
+        onDecided(decided);
+        return;
+      }
       if (result.saved) {
         onDecided(result.document);
         return;
@@ -90,7 +96,7 @@ export default function DocumentReview({ document, onDecided, onOpenLatest }) {
     );
   } else if (loading.error) {
     message = (
-      <Notice tone="error" title="It was not loaded">
+      <Notice tone="error" title={loading.error.isUnknown ? "We do not know if it was loaded" : "It was not loaded"}>
         {loading.error.message}
       </Notice>
     );

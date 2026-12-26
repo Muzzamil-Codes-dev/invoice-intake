@@ -13,7 +13,7 @@ export default function TopReasons({ reasons }) {
       ) : (
         <>
           <p className="quiet">
-            This counts only what is waiting now, not what was already decided. Under each reason is the carrier it
+            This counts what stopped the invoices that are waiting now. Under each reason is the carrier it
             comes from most, so you know who to call.
             {reasons.length > SHOWN && ` These are the ${SHOWN} most common of ${reasons.length}.`}
           </p>

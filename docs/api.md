@@ -37,8 +37,10 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 `GET /api/carriers`
 
 ```json
-{"carriers": [{"id": "harbour-line", "name": "Harbour Line Haulage", "has_layout": true}]}
+{"carriers": [{"id": "harbour-line", "name": "Harbour Line Haulage", "layout_id": "5f0c..."}]}
 ```
+
+`layout_id` is `null` without a saved layout, and changes whenever the layout does.
 
 `POST /api/files?carrier=harbour-line&name=june.csv`, with the file as the body. **Result:**
 
@@ -62,7 +64,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
    "received_at": "2026-12-27T09:30:00Z", "reasons": []}]}
 ```
 
-`carrier.name` is `null` for a carrier we do not know. `number`, `total` and `currency` can be `null`.
+`reasons` are the ones it arrived with. `carrier.name` is `null` for a carrier we do not know. `number`, `total` and `currency` can be `null`.
 
 `GET /api/documents/9` returns one **document**:
 
@@ -105,7 +107,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
  "note": "Agreed by phone"}
 ```
 
-`accepted` must be exactly the reasons that `check` returns, message included. That way, accepting one price never covers another. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...], "earlier": null}`.
+`accepted` must be exactly the reasons that `check` returns, message included. That way, accepting one price never covers another. `bank_changed` stays for as long as the file itself had other bank details, whatever is typed over them. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...], "earlier": null}`.
 
 `POST /api/documents/9/reject` with `{"note": "Not ours"}`. The note is required. Returns the document.
 
@@ -131,7 +133,15 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 
 It shows the first three.
 
-`POST /api/files/4/read-again` with `{"attempt": 1, "carrier_id": "new-one", "map": {...}}` saves the map for that carrier and reads the file again. `map` can be `null` to use the carrier's saved one. Returns the same as sending a file.
+`POST /api/files/4/read-again` saves the map for that carrier and reads the file again. Returns the same as sending a file.
+
+```json
+{"attempt": 1, "carrier_id": "new-one", "map": {}, "replaces": null, "no_bank_details": true}
+```
+
+- `map` can be `null` to use the carrier's saved one. The last two do not matter then.
+- `replaces` is the carrier's `layout_id` as the page saw it. If it has changed since, the answer is 409.
+- `no_bank_details` must be `true` for a map without `bank_account`, because the check for changed bank details is off from then on.
 
 ## Progress
 

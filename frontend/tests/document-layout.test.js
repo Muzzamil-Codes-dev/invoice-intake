@@ -21,7 +21,7 @@ const layout = {
   },
   unsure: ["total", "date_order", "decimal_mark"],
 };
-const texts = (choices, more) => whatLayoutNeeds({ carrierId: "a", choices, ...more }).map(({ text }) => text);
+const texts = (choices, more) => whatLayoutNeeds({ carrierId: "a", choices, hasNoBank: true, ...more }).map(({ text }) => text);
 
 it("leaves out columns without a name of their own", () => {
   expect(usableColumns(layout.header)).toEqual(layout.header.slice(0, 10));
@@ -44,6 +44,7 @@ describe("choosing a layout", () => {
   it("is ready once a person has chosen, and sends only chosen columns", () => {
     const choices = choicesFrom(layout, { columns: { total: "Amount Due" }, date_order: "dmy", decimal_mark: "." });
     expect(texts(choices)).toEqual([]);
+    expect(texts(choices, { hasNoBank: false })).toEqual(["Confirm that it has no bank details"]);
     expect(mapFrom(choices, layout.map)).toEqual({
       ...layout.map,
       columns: { ...layout.map.columns, total: "Amount Due" },

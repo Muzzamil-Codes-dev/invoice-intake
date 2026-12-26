@@ -27,6 +27,14 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
   const failedOnce = new Set();
   let nextId = 1;
 
+  // Any layout a carrier gets has a new id, so a page can tell that it changed.
+  const layoutIds = new Map(carriers.filter(({ map }) => map).map(({ id }) => [id, `layout-${id}`]));
+
+  function setLayout(carrierId, map) {
+    carrierOf(carrierId).map = map;
+    layoutIds.set(carrierId, `layout-${nextId++}`);
+  }
+
   const stamp = (time = now()) => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
   const carrierOf = (id) => carriers.find((carrier) => carrier.id === id);
   const publicCarrier = (id) => ({ id, name: carrierOf(id)?.name ?? null });
@@ -254,7 +262,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     };
   }
 
-  function readAgain(id, { attempt, carrier_id: carrierId, map }) {
+  function readAgain(id, { attempt, carrier_id: carrierId, map, replaces = null, no_bank_details: hasNoBank }) {
     const file = find(files, id);
     if (attempt !== file.attempt) throw new Refused(409, "Someone has read this file again since you opened it.");
     const current = [...documents.values()].filter((each) => each.file === file && !each.replaced);
@@ -265,7 +273,13 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     if (!carrier) throw new Refused(422, "Choose a carrier we know.");
     if (map) {
       requireMap(file, map);
-      carrier.map = map;
+      if (!map.columns.bank_account && !hasNoBank) {
+        throw new Refused(422, "Please confirm that this file has no bank details.");
+      }
+      if ((layoutIds.get(carrierId) ?? null) !== replaces) {
+        throw new Refused(409, "Someone changed this carrier's layout since you opened this.");
+      }
+      setLayout(carrierId, map);
     } else if (!carrier.map) throw new Refused(422, "This carrier has no saved layout yet.");
     for (const document of current) {
       document.decisions.push({ action: "read_again", changes: [], accepted: [], note: null, decided_at: stamp() });
@@ -334,7 +348,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     const action = [method, area, id && ":id", ...rest].filter(Boolean).join(" ");
     switch (action) {
       case "GET carriers":
-        return { carriers: carriers.map(({ id: key, name, map }) => ({ id: key, name, has_layout: Boolean(map) })) };
+        return { carriers: carriers.map(({ id: key, name }) => ({ id: key, name, layout_id: layoutIds.get(key) ?? null })) };
       case "POST files":
         return receive(query, body);
       case "GET files :id layout":
@@ -398,5 +412,5 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     }
   }
 
-  return { handle };
+  return { handle, setLayout };
 }

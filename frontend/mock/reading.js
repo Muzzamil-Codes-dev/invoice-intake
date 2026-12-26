@@ -206,11 +206,12 @@ export function correct(reading, corrections) {
       problems = [...problems, reason("bad_value", `The ${label} ${message}`, field)];
     }
   }
-  return { ...reading, values, problems };
+  // What the file itself said still counts after someone types over it.
+  return { ...reading, values, problems, sentBank: reading.values.bank_account };
 }
 
 /** Every reason that stands now, in the order the server gives them. */
-export function check({ values, lineCount, problems }, { carrier, shipments, today }) {
+export function check({ values, lineCount, problems, sentBank }, { carrier, shipments, today }) {
   const found = [];
   const unread = new Set(problems.map((problem) => problem.field));
   const missing = (field, message) => {
@@ -250,8 +251,11 @@ export function check({ values, lineCount, problems }, { carrier, shipments, tod
   if (total !== null && toCents(total) < 0) {
     found.push(reason("credit_note", `The total is ${show(total)}, so this is a credit note.`, "total"));
   }
-  if (values.bank_account && bankKey(values.bank_account) !== bankKey(carrier.bank)) {
-    const message = carrier.bank
+  const isStrange = (account) => Boolean(account) && bankKey(account) !== bankKey(carrier.bank);
+  if (isStrange(values.bank_account) || isStrange(sentBank)) {
+    const message = !isStrange(values.bank_account)
+      ? "The file came with bank details that are not the ones we have on file."
+      : carrier.bank
       ? "The bank details are not the ones we have on file for this carrier."
       : "The invoice has bank details, but we have none on file for this carrier.";
     found.push(reason("bank_changed", message, "bank_account"));

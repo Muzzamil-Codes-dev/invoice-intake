@@ -41,6 +41,9 @@ export function keepTicks(ticks, reasons) {
   return new Set([...ticks].filter((key) => present.has(key)));
 }
 
+/** Changing a value takes back what was accepted about it, such as "I checked these bank details". */
+export const dropTicksOf = (ticks, field) => new Set([...ticks].filter((key) => JSON.parse(key)[1] !== field));
+
 /** Reasons that go under a field, by field, and those that belong to the whole document. */
 export function splitReasons(reasons, values) {
   const byField = {};

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-import { rejectDocument } from "../../api.js";
+import { rejectDocument, withLostAnswer } from "../../api.js";
 import { useSending } from "../../lib/documentState.js";
 import Button from "../Button.jsx";
 import Dialog from "../Dialog.jsx";
@@ -21,7 +21,8 @@ export default function RejectButton({ documentId, note, onNote, onRejected, onC
     }
     send(async () => {
       try {
-        onRejected(await rejectDocument(documentId, { note }));
+        const { answer, decided } = await withLostAnswer(documentId, () => rejectDocument(documentId, { note }));
+        onRejected(answer ?? decided);
       } catch (problem) {
         if (problem.status !== 409) throw problem;
         setIsOpen(false);
@@ -65,7 +66,7 @@ export default function RejectButton({ documentId, note, onNote, onRejected, onC
             )}
           </div>
           {error && (
-            <Notice tone="error" title="It was not rejected">
+            <Notice tone="error" title={error.isUnknown ? "We do not know if it was rejected" : "It was not rejected"}>
               {error.message}
             </Notice>
           )}

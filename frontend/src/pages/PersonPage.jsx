@@ -18,7 +18,8 @@ export default function PersonPage() {
     <>
       {/* A new viewKey moves focus here when "Try again" goes away. */}
       <PageHeading title="Needs a person" viewKey={error ? "error" : "page"}>
-        These invoices could be right, but someone has to decide. The most common reason comes first.
+        These invoices could be right, but someone has to decide. They are grouped by what stopped them when
+        they came in, the most common first.
       </PageHeading>
 
       {isLoading && <Spinner label="Getting the list" />}

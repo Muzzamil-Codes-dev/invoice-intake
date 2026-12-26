@@ -32,9 +32,12 @@ async function openLayout({ carrier = "fenland-freight", text } = {}) {
   return { server, id: file.id, user: userEvent.setup() };
 }
 
+const noBankDetails = () => screen.getByLabelText("This file has no bank details, and I am fine with that");
+
 async function chooseTheRest(user) {
   await choose(user, "Total", "Amount Due");
   await choose(user, "Date order", "dmy");
+  await user.click(noBankDetails());
 }
 
 describe("a file with a new layout", () => {
@@ -103,7 +106,12 @@ describe("a file with a new layout", () => {
     expect(screen.getAllByText("Loaded")).toHaveLength(3);
     const calls = sent(server, "read-again");
     expect(calls).toHaveLength(1);
-    expect(calls[0].body).toMatchObject({ attempt: 1, carrier_id: "fenland-freight" });
+    expect(calls[0].body).toMatchObject({
+      attempt: 1,
+      carrier_id: "fenland-freight",
+      replaces: null,
+      no_bank_details: true,
+    });
     expect(calls[0].body.map).toMatchObject({ date_order: "dmy", decimal_mark: "." });
     expect(calls[0].body.map.columns.total).toBe("Amount Due");
     expect(calls[0].body.map.columns).not.toHaveProperty("bank_account");
@@ -136,7 +144,29 @@ describe("a file with a new layout", () => {
     expect(screen.getByText(/Saving a new one replaces it/)).toBeTruthy();
     await user.click(button("Use the saved layout"));
     expect(await screen.findByRole("link", { name: "HL-9" })).toBeTruthy();
-    expect(sent(server, "read-again")[0].body).toEqual({ attempt: 1, carrier_id: "harbour-line", map: null });
+    expect(sent(server, "read-again")[0].body).toMatchObject({ attempt: 1, carrier_id: "harbour-line", map: null });
+  });
+
+  it("needs a clear yes before it saves a layout without bank details", async () => {
+    const { user } = await openLayout();
+    await chooseTheRest(user);
+    await user.click(previewButton());
+    await screen.findByText(FOUND);
+    expect(saveButton().disabled).toBe(false);
+    await user.click(noBankDetails());
+    expect(saveButton().disabled).toBe(true);
+    expect(needs()).toMatch(/Confirm that it has no bank details/);
+  });
+
+  it("names the layout it replaces, so nobody replaces one they did not see", async () => {
+    const { server, user } = await openLayout();
+    await chooseTheRest(user);
+    const map = { columns: {}, date_order: "mdy" };
+    server.api.setLayout("fenland-freight", map);
+    await user.click(previewButton());
+    await screen.findByText(FOUND);
+    await user.click(saveButton());
+    expect(await screen.findByText(/changed this carrier's layout/)).toBeTruthy();
   });
 
   it("says so when someone else read the file meanwhile", async () => {

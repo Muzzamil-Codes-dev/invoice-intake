@@ -74,7 +74,7 @@ describe("the original", () => {
     const added = server.api.handle({ method: "POST", url: "/api/files?carrier=fenland-freight&name=x.csv", body: text }).body;
     const columns = { number: "Inv", issued_on: "Date", currency: "Cur", shipment_ref: "Job", amount: "Amount", subtotal: "Net", tax: "VAT", total: "Total" };
     const map = { columns, date_order: "ymd", decimal_mark: ".", delimiter: ",", encoding: "utf-8" };
-    server.ask("POST", `/files/${added.file_id}/read-again`, { attempt: 1, carrier_id: "fenland-freight", map });
+    server.ask("POST", `/files/${added.file_id}/read-again`, { attempt: 1, carrier_id: "fenland-freight", map, no_bank_details: true });
     await openDocument("X-1", server);
     expect(screen.getByRole("link", { name: /Download x\.csv/ }).getAttribute("href")).toBe(
       `/api/files/${added.file_id}/original`,
@@ -452,4 +452,61 @@ it("writes the date out, because a date box can show day and month either way ro
   fireEvent.change(date, { target: { value: "2026-04-03" } });
   const written = screen.getByText("3 April 2026");
   expect(date.getAttribute("aria-describedby")).toContain(written.id);
+});
+
+describe("ways past a person that a review found", () => {
+  const tick = () => screen.getByLabelText("I checked these bank details with the carrier");
+
+  it("takes back the tick when the bank details under it are changed", async () => {
+    const { user } = await openDocument("HL-2005");
+    await user.click(tick());
+    expect(tick().checked).toBe(true);
+    await user.type(screen.getByLabelText("Bank details"), "9");
+    expect(tick().checked).toBe(false);
+    await waitFor(() => expect(needs()).toMatch(/Tick what you accept/), slow);
+  });
+
+  const lose = (server, action) => {
+    let isLost = false;
+    server.answer = ({ method, url, body }) => {
+      if (isLost || !url.endsWith(`/${action}`)) return undefined;
+      isLost = true;
+      server.api.handle({ method, url, body: JSON.stringify(body) });
+      throw new TypeError("Failed to fetch");
+    };
+  };
+
+  async function acceptThePrice(user) {
+    await user.click(screen.getByLabelText("Accept this price"));
+    await user.type(screen.getByLabelText("I accept this because"), "Agreed");
+    await canLoad();
+  }
+
+  it("shows that it was loaded, even when the answer got lost", async () => {
+    const { server, user } = await openDocument("HL-2003");
+    await acceptThePrice(user);
+    lose(server, "load");
+    await user.click(loadButton());
+    expect(await screen.findByText("It is in the invoice records.")).toBeTruthy();
+    expect(sent(server, "load")).toHaveLength(1);
+  });
+
+  it("shows that it was rejected, even when the answer got lost", async () => {
+    const { server, user } = await openDocument("HL-2003");
+    await user.click(button("Reject"));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText("Why do you reject it?"), "Not ours");
+    lose(server, "reject");
+    await user.click(dialog.getByRole("button", { name: "Reject it" }));
+    expect(await screen.findByText("Nothing was added to the invoice records.")).toBeTruthy();
+  });
+
+  it("does not claim to know when the server stays silent", async () => {
+    const { server, user } = await openDocument("HL-2003");
+    await acceptThePrice(user);
+    server.isOff = true;
+    await user.click(loadButton());
+    expect(await screen.findByText("We do not know if it was loaded")).toBeTruthy();
+    expect(screen.queryByText("It was not loaded")).toBeNull();
+  });
 });

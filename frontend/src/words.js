@@ -73,6 +73,11 @@ export const REASONS = {
     help: "Call the carrier on a number you already have. Do not use one from the invoice.",
     accept: "I checked these bank details with the carrier",
   },
+  bank_unread: {
+    label: "The bank details could not be read",
+    help: "The columns of this row have moved, so look along the whole row in the original.",
+    accept: "I looked, and there are no bank details",
+  },
   credit_note: {
     label: "This is a credit note",
     help: "Accept it if the carrier owes this money back.",

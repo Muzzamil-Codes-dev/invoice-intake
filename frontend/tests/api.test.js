@@ -77,6 +77,7 @@ describe("every route", () => {
       attempt: layout.attempt,
       carrierId: layout.carrier_id,
       map,
+      noBankDetails: true,
     });
     expect(again.documents.map(({ outcome }) => outcome)).toEqual(["loaded", "loaded", "loaded"]);
 

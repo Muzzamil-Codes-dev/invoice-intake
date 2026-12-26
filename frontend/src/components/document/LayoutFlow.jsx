@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { getCarriers, getLayout, previewLayout, readAgain } from "../../api.js";
 import { announce } from "../../lib/announce.js";
-import { choicesFrom, layoutId, mapFrom, usableColumns, whatLayoutNeeds } from "../../lib/documentLayout.js";
+import { NO_BANK, choicesFrom, layoutId, mapFrom, usableColumns, whatLayoutNeeds } from "../../lib/documentLayout.js";
 import { useSending } from "../../lib/documentState.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { useLeaveGuard } from "../../router.jsx";
@@ -36,6 +36,8 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
   const carriers = useLoad(getCarriers);
   const [chosenCarrier, setChosenCarrier] = useState(null);
   const [changes, setChanges] = useState({});
+  // The carrier someone confirmed it for, so another carrier needs a new yes.
+  const [noBankFor, setNoBankFor] = useState(null);
   const [preview, setPreview] = useState(null);
   const [triedKey, setTriedKey] = useState(null);
   const [rejectNote, setRejectNote] = useState("");
@@ -47,6 +49,8 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
   const carrier = carriers.data?.carriers.find(({ id }) => id === carrierId);
   const choices = layout.data && choicesFrom(layout.data, changes);
   const map = choices && mapFrom(choices, layout.data.map);
+
+  const hasNoBank = noBankFor !== null && noBankFor === carrierId;
 
   // A preview counts only for the very choices it was made with.
   const key = JSON.stringify([carrierId, map]);
@@ -75,12 +79,19 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
 
   const read = (withMap) =>
     saving.send(async () => {
-      onReadAgain(await readAgain(document.file.id, { attempt: layout.data.attempt, carrierId, map: withMap }));
+      const { attempt } = layout.data;
+      const replaces = carrier?.layout_id ?? null;
+      onReadAgain(
+        await readAgain(document.file.id, { attempt, carrierId, map: withMap, replaces, noBankDetails: hasNoBank }),
+      );
     });
 
-  const openNeeds = choices ? whatLayoutNeeds({ carrierId, choices }) : [];
-  const mapNeeds = openNeeds.filter(({ target }) => target !== layoutId("carrier"));
-  const needs = openNeeds.length || isPreviewed ? openNeeds : [{ text: "Look at the preview", target: PREVIEW_ID }];
+  const openNeeds = choices ? whatLayoutNeeds({ carrierId, choices, hasNoBank }) : [];
+  const mapNeeds = openNeeds.filter(
+    ({ target }) => target !== layoutId("carrier") && target !== layoutId(NO_BANK),
+  );
+  const lookFirst = { text: "Look at the preview", target: PREVIEW_ID };
+  const needs = mapNeeds.length || isPreviewed ? openNeeds : [lookFirst, ...openNeeds];
   const conflict = [saving.error, rejectConflict].find((error) => error?.status === 409);
 
   let status = null;
@@ -145,7 +156,7 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
                 {carriers.error.message}
               </Notice>
             )}
-            {carrier?.has_layout && layout.data && (
+            {carrier?.layout_id && layout.data && (
               <Notice title={`${carrier.name} already has a layout`}>
                 <p>Try that one first if this file should look like the others. Saving a new one replaces it.</p>
                 <Button isBusy={saving.isSending} disabled={Boolean(conflict)} onClick={() => read(null)}>
@@ -170,7 +181,17 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
                 <div className="doc-pair-grid">{Object.keys(LAYOUT_COLUMNS).map(column)}</div>
                 {!choices.columns.bank_account && (
                   <Notice title="No column for bank details">
-                    Bank details will not be checked for this carrier, so a changed account would go unnoticed.
+                    <p>Bank details will not be checked for this carrier, so a changed account would go unnoticed.</p>
+                    <label className="doc-tick">
+                      <input
+                        type="checkbox"
+                        id={layoutId(NO_BANK)}
+                        checked={hasNoBank}
+                        disabled={!carrierId}
+                        onChange={(event) => setNoBankFor(event.target.checked ? carrierId : null)}
+                      />
+                      This file has no bank details, and I am fine with that
+                    </label>
                   </Notice>
                 )}
               </section>

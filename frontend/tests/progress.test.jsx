@@ -77,7 +77,7 @@ describe("how it is going", () => {
   it("names the carrier behind most of each reason, for what is waiting now", async () => {
     openProgress(EXAMPLE);
     const reasons = within(await screen.findByRole("region", { name: "What stops them most" }));
-    expect(reasons.getByText(/only what is waiting now/)).toBeTruthy();
+    expect(reasons.getByText(/that are waiting now/)).toBeTruthy();
     const item = within(reasons.getByRole("listitem"));
     expect(item.getByText("The price is not the agreed one")).toBeTruthy();
     expect(item.getByText("4 invoices")).toBeTruthy();

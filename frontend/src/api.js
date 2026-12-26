@@ -73,7 +73,7 @@ const post = (path, json, signal) => request(path, { method: "POST", json, signa
 const filePath = (id) => `/files/${encodeURIComponent(id)}`;
 const documentPath = (id) => `/documents/${encodeURIComponent(id)}`;
 
-/** `{carriers: [{id, name, has_layout}]}` */
+/** `{carriers: [{id, name, layout_id}]}`, `layout_id` being null without a saved layout */
 export const getCarriers = (signal) => request("/carriers", { signal });
 
 /** `bytes` is the file as an ArrayBuffer. Returns `{file_id, documents}`. */
@@ -99,9 +99,18 @@ export function getLayout(fileId, { delimiter, encoding } = {}, signal) {
 export const previewLayout = (fileId, map, signal) =>
   post(`${filePath(fileId)}/layout/preview`, { map }, signal);
 
-/** `map` is null to use the carrier's saved one. Returns the same as `sendFile`. */
-export const readAgain = (fileId, { attempt, carrierId, map = null }) =>
-  post(`${filePath(fileId)}/read-again`, { attempt, carrier_id: carrierId, map });
+/**
+ * `map` is null to use the carrier's saved one. A new map names the `layout_id` it `replaces`, and
+ * needs `noBankDetails` when it has no column for them. Returns the same as `sendFile`.
+ */
+export const readAgain = (fileId, { attempt, carrierId, map = null, replaces = null, noBankDetails = false }) =>
+  post(`${filePath(fileId)}/read-again`, {
+    attempt,
+    carrier_id: carrierId,
+    map,
+    replaces,
+    no_bank_details: noBankDetails,
+  });
 
 /** `{documents}`, everything waiting for a person, oldest first. */
 export const listDocuments = (signal) => request("/documents", { signal });
@@ -122,6 +131,28 @@ export const loadDocument = (id, { corrections = {}, accepted = [], note = "" })
     accepted: accepted.map(({ code, field, message }) => ({ code, field, message })),
     note,
   });
+
+/**
+ * Run a load or a reject. When its answer gets lost, look at the document before saying anything:
+ * the server may have done it. Returns `{answer}`, or `{decided}` with the document. An error
+ * with `isUnknown` means that nobody can tell yet.
+ */
+export async function withLostAnswer(id, decide) {
+  try {
+    return { answer: await decide() };
+  } catch (error) {
+    if (!error.mayRetry) throw error;
+    let document;
+    try {
+      document = await getDocument(id);
+    } catch {
+      error.isUnknown = true;
+      throw error;
+    }
+    if (document.outcome === "needs_person") throw error;
+    return { decided: document };
+  }
+}
 
 /** Returns the document. The note is required. */
 export const rejectDocument = (id, { note }) => post(`${documentPath(id)}/reject`, { note });

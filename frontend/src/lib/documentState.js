@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { checkDocument } from "../api.js";
 import { plural } from "../words.js";
 import { announce } from "./announce.js";
-import { correctionsFrom, keepTicks, reasonKey } from "./documentReview.js";
+import { correctionsFrom, dropTicksOf, keepTicks, reasonKey } from "./documentReview.js";
 
 /** Long enough to finish typing an amount. */
 export const PAUSE_MS = 400;
@@ -61,7 +61,10 @@ export function useReview(document) {
     };
   }, [document.id, key, isCurrent, turn, takeVerdict]);
 
-  const type = useCallback((field, text) => setTyped((before) => ({ ...before, [field]: text })), []);
+  const type = useCallback((field, text) => {
+    setTyped((before) => ({ ...before, [field]: text }));
+    setTicks((before) => dropTicksOf(before, field));
+  }, []);
 
   const toggleTick = useCallback((reason) => {
     setTicks((before) => {
