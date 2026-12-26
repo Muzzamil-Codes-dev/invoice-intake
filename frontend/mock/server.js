@@ -124,6 +124,15 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
   const reasonsNow = (document) =>
     isWaiting(document) ? judge(document.file.carrierId, document.reading) : null;
 
+  const publicEarlier = (verdict) =>
+    verdict?.earlier
+      ? {
+          invoice_id: verdict.earlier.id,
+          values: verdict.earlier.values,
+          line_count: verdict.earlier.lineCount,
+        }
+      : null;
+
   function showDocument(document) {
     const { file, reading } = document;
     const verdict = reasonsNow(document);
@@ -139,13 +148,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
       rows: reading.rows,
       sources: reading.sources,
       reasons: verdict?.reasons ?? document.arrivedWith,
-      earlier: verdict?.earlier
-        ? {
-            invoice_id: verdict.earlier.id,
-            values: verdict.earlier.values,
-            line_count: verdict.earlier.lineCount,
-          }
-        : null,
+      earlier: publicEarlier(verdict),
       needs_layout: isWaiting(document) && needsLayout(document),
       decisions: document.decisions,
     };
@@ -203,7 +206,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     const keys = (list) => list.map(({ code, field, message }) => JSON.stringify([code, field, message])).sort();
     const isExact = JSON.stringify(keys(accepted)) === JSON.stringify(keys(verdict.reasons));
     if (!isExact || verdict.reasons.some((item) => !item.may_accept)) {
-      return { saved: false, reasons: verdict.reasons };
+      return { saved: false, reasons: verdict.reasons, earlier: publicEarlier(verdict) };
     }
     if (!verdict.duplicate) loadInvoice(document.file.carrierId, reading);
     const action = verdict.duplicate ? "duplicate" : "loaded";
@@ -346,7 +349,12 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
         return showDocument(find(documents, id));
       case "POST documents :id check": {
         const { reading, verdict } = corrected(findWaiting(id), sent().corrections);
-        return { values: reading.values, reasons: verdict.reasons, duplicate: verdict.duplicate };
+        return {
+          values: reading.values,
+          reasons: verdict.reasons,
+          duplicate: verdict.duplicate,
+          earlier: publicEarlier(verdict),
+        };
       }
       case "POST documents :id load":
         return load(id, sent());

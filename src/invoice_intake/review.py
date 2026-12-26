@@ -77,12 +77,14 @@ class Checked:
     values: Values
     reasons: tuple[Reason, ...]
     duplicate: bool
+    earlier: EarlierInvoice | None
 
 
 @dataclass(frozen=True)
 class Result:
     saved: bool
-    reasons: tuple[Reason, ...]  # what still stops it, when it was not saved
+    reasons: tuple[Reason, ...] = ()  # what still stops it, when it was not saved
+    earlier: EarlierInvoice | None = None
 
 
 @dataclass(frozen=True)
@@ -156,7 +158,11 @@ def look(
             reasons=reasons,
             duplicate=duplicate,
             needs_layout=document.waiting and _stopped_by_layout(document),
-            earlier=_earlier(store, document) if document.waiting else None,
+            earlier=(
+                _earlier(store, document.carrier_id, document.was_read.number)
+                if document.waiting
+                else None
+            ),
             header=header,
             rows=reading.rows if reading else (),
             sources=reading.sources if reading else {},
@@ -176,7 +182,10 @@ def check_corrections(
         document = store.document(document_id)
         corrected, decision = _correct(store, document, corrections, today, tolerance)
         return Checked(
-            field_values(corrected.invoice), decision.reasons, decision.outcome == "duplicate"
+            values=field_values(corrected.invoice),
+            reasons=decision.reasons,
+            duplicate=decision.outcome == "duplicate",
+            earlier=_earlier(store, document.carrier_id, corrected.invoice.number),
         )
 
 
@@ -215,9 +224,8 @@ def _correct(
     return corrected, judge(store, corrected, document.carrier_id, today, tolerance)
 
 
-def _earlier(store: Store, document: StoredDocument) -> EarlierInvoice | None:
-    number = document.was_read.number
-    earlier = store.find_invoice(document.carrier_id, number) if number else None
+def _earlier(store: Store, carrier_id: str, number: str | None) -> EarlierInvoice | None:
+    earlier = store.find_invoice(carrier_id, number) if number else None
     if earlier is None:
         return None
     invoice = earlier.invoice
@@ -254,7 +262,8 @@ def load_reviewed(
             remaining = {(item.code, item.field, item.message) for item in decision.reasons}
             all_acceptable = all(item.may_accept for item in decision.reasons)
             if not all_acceptable or accepted_reasons != remaining:
-                return Result(False, decision.reasons)
+                shown = _earlier(store, document.carrier_id, corrected.invoice.number)
+                return Result(False, decision.reasons, shown)
             earlier = store.find_invoice(document.carrier_id, corrected.invoice.number or "")
             invoice_id = store.save_invoice(
                 corrected.invoice, replaces=earlier.invoice_id if earlier else None
@@ -269,7 +278,7 @@ def load_reviewed(
         ]
         outcome = "duplicate" if decision.outcome == "duplicate" else "loaded"
         store.save_decision(document_id, outcome, changes, decision.reasons, note.strip())
-        return Result(True, ())
+        return Result(True)
 
 
 def reject(conn: Connection, document_id: int, note: str) -> None:

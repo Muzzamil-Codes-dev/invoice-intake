@@ -157,6 +157,7 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
             "values": checked.values,
             "reasons": _reasons(checked.reasons),
             "duplicate": checked.duplicate,
+            "earlier": asdict(checked.earlier) if checked.earlier else None,
         }
 
     @app.post("/api/documents/{document_id}/load")
@@ -166,7 +167,11 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
             conn, document_id, body.corrections, accepted, body.note, _today(), tolerance
         )
         if not result.saved:
-            return {"saved": False, "reasons": _reasons(result.reasons)}
+            return {
+                "saved": False,
+                "reasons": _reasons(result.reasons),
+                "earlier": asdict(result.earlier) if result.earlier else None,
+            }
         detail = review.look(conn, document_id, _today(), tolerance)
         return {"saved": True, "document": _detail(detail)}
 

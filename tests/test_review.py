@@ -320,3 +320,12 @@ def test_a_map_that_cannot_work_is_refused(ready: Connection, broken: ColumnMap)
     with pytest.raises(BadInput):
         read_again(ready, file_id, 1, "new", broken, TODAY)
     assert Store(ready).column_map("new") is None
+
+
+def test_correcting_the_number_to_one_we_have_shows_that_invoice(ready: Connection) -> None:
+    send(ready, row("INV-1", "A1"))
+    [document_id] = send(ready, row("INV-7", "A2", amount="120.00"))
+    assert check_corrections(ready, document_id, {}, TODAY).earlier is None
+    checked = check_corrections(ready, document_id, {"number": "INV-1"}, TODAY)
+    assert checked.earlier is not None
+    assert checked.earlier.values["line 1 shipment"] == "A1"

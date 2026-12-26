@@ -92,10 +92,10 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 `POST /api/documents/9/check` with `{"corrections": {"total": "120.00"}}` saves nothing.
 
 ```json
-{"values": {"total": "120.00"}, "reasons": [], "duplicate": false}
+{"values": {"total": "120.00"}, "reasons": [], "duplicate": false, "earlier": null}
 ```
 
-`duplicate` is true when the corrected invoice is one we already have.
+`duplicate` is true when the corrected invoice is one we already have. `earlier` is as above, for the corrected number.
 
 `POST /api/documents/9/load`
 
@@ -105,7 +105,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
  "note": "Agreed by phone"}
 ```
 
-`accepted` must be exactly the reasons that `check` returns, message included. That way, accepting one price never covers another. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...]}`.
+`accepted` must be exactly the reasons that `check` returns, message included. That way, accepting one price never covers another. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...], "earlier": null}`.
 
 `POST /api/documents/9/reject` with `{"note": "Not ours"}`. The note is required. Returns the document.
 
