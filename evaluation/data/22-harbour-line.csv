@@ -1,0 +1,4 @@
+Document Reference,Invoice Date,Currency,Shipment,Description,Line Amount,Net,VAT,Gross,Pay To
+HL-01454,02/04/2026,GBP,NF-10202,"Leeds to Hull, 4 pallets","1,517.29","1,517.29",303.46,"1,820.75",GB00 TEST 0000 0000 0001
+HL-01456,04/04/2026,GBP,NF-10204,Felixstowe container,"1,460.40","2,677.60",535.52,"3,213.12",GB00 TEST 0000 0000 0001
+HL-01456,04/04/2026,GBP,NF-10207,"Leeds to Hull, 4 pallets","1,217.20","2,677.60",535.52,"3,213.12",GB00 TEST 0000 0000 0001

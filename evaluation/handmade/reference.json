@@ -1,0 +1,141 @@
+{
+  "carriers": [
+    {
+      "id": "moorgate-freight",
+      "name": "Moorgate Freight",
+      "bank_account": "GB00 TEST 1111 0000 0001",
+      "column_map": {
+        "columns": {
+          "number": "Invoice",
+          "issued_on": "Date",
+          "currency": "Cur",
+          "shipment_ref": "Job",
+          "description": "Details",
+          "amount": "Amount",
+          "subtotal": "Net",
+          "tax": "VAT",
+          "total": "Total",
+          "bank_account": "Bank"
+        },
+        "date_order": "dmy",
+        "decimal_mark": ".",
+        "delimiter": ",",
+        "encoding": "utf-8"
+      }
+    },
+    {
+      "id": "atlas-linehaul",
+      "name": "Atlas Linehaul",
+      "bank_account": "NL00 TEST 2222 0000 0002",
+      "column_map": {
+        "columns": {
+          "number": "inv_id",
+          "issued_on": "inv_date",
+          "currency": "ccy",
+          "shipment_ref": "booking",
+          "description": "service",
+          "amount": "line_total",
+          "subtotal": "sub_total",
+          "tax": "tax",
+          "total": "grand_total",
+          "bank_account": "account"
+        },
+        "date_order": "ymd",
+        "decimal_mark": ".",
+        "delimiter": "|",
+        "encoding": "utf-8"
+      }
+    },
+    {
+      "id": "zuercher-transport",
+      "name": "Zürcher Transport",
+      "bank_account": "CH00 TEST 3333 0000 0003",
+      "column_map": {
+        "columns": {
+          "number": "Belegnr",
+          "issued_on": "Belegdatum",
+          "currency": "Währung",
+          "shipment_ref": "Auftrag",
+          "description": "Beschreibung",
+          "amount": "Einzelbetrag",
+          "subtotal": "Netto",
+          "tax": "Steuer",
+          "total": "Brutto",
+          "bank_account": "Konto"
+        },
+        "date_order": "dmy",
+        "decimal_mark": ",",
+        "delimiter": ";",
+        "encoding": "cp1252"
+      }
+    }
+  ],
+  "shipments": [
+    {
+      "ref": "HM-501",
+      "carrier_id": "moorgate-freight",
+      "agreed_price": "240.00",
+      "currency": "GBP"
+    },
+    {
+      "ref": "HM-502",
+      "carrier_id": "moorgate-freight",
+      "agreed_price": "185.50",
+      "currency": "GBP"
+    },
+    {
+      "ref": "HM-503",
+      "carrier_id": "moorgate-freight",
+      "agreed_price": "675.00",
+      "currency": "GBP"
+    },
+    {
+      "ref": "HM-601",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "410.00",
+      "currency": "EUR"
+    },
+    {
+      "ref": "HM-602",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "350.00",
+      "currency": "EUR"
+    },
+    {
+      "ref": "HM-603",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "295.00",
+      "currency": "EUR"
+    },
+    {
+      "ref": "HM-604",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "520.00",
+      "currency": "EUR"
+    },
+    {
+      "ref": "HM-605",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "1340.00",
+      "currency": "USD"
+    },
+    {
+      "ref": "HM-606",
+      "carrier_id": "atlas-linehaul",
+      "agreed_price": "480.00",
+      "currency": "EUR"
+    },
+    {
+      "ref": "HM-701",
+      "carrier_id": "zuercher-transport",
+      "agreed_price": "1280.00",
+      "currency": "CHF"
+    },
+    {
+      "ref": "HM-702",
+      "carrier_id": "zuercher-transport",
+      "agreed_price": "420.00",
+      "currency": "CHF"
+    }
+  ]
+}
