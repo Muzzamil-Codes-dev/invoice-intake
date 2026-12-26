@@ -21,7 +21,7 @@
 
 ## Decisions made here
 
-1. **You accept what you see.** Loading sends the corrections and the exact list of reasons being accepted. The server checks again. If the reasons are not the same any more, nothing loads and the new ones are shown. So accepting a price can never cover a different price.
+1. **You accept what you see.** Loading sends the corrections and the exact list of reasons being accepted. The server checks again. If the reasons are not the same any more, word for word, nothing loads and the new ones are shown. So accepting a price can never cover a different price.
 2. **Accepting new bank details covers that one invoice.** The details on file stay as they are, so the next invoice stops too. This is the check that guards against fraud.
 3. **Accepting "same number, different content" replaces the first invoice.** The first one stays, marked as replaced.
 4. **What was read is never changed.** Each decision adds a row saying what changed, from what, to what, the note and the time. There is no sign-in, so it cannot say who.
@@ -33,7 +33,7 @@
 
 | File | Job |
 |---|---|
-| `migrations/002_people.sql` | Decisions, versions, and the map each file was read with |
+| `migrations/002_people.sql` | Decisions, and the map each file was read with |
 | `src/invoice_intake/csv_reader.py` | Also says which row and column each value came from |
 | `src/invoice_intake/correct.py` | Puts typed corrections into a reading |
 | `src/invoice_intake/layout.py` | Suggests a column map |
@@ -66,7 +66,7 @@
 
 ### 1. Where each value came from
 `Reading` gains `rows: tuple[int, ...]`, the row numbers in the file, header is row 1. `sources(reading, header, map) -> dict[str, tuple[int, int]]` gives row and column for each field. Field names are the ones reasons already use: `total`, `line 2 amount`, `line 2 shipment`, `line 2 description`.
-Migration 002: `files.column_map jsonb` (filled in for files already there), `files.attempt`, `documents.attempt`, `documents.version`, and `decisions(document_id, action, changes jsonb, accepted jsonb, note, decided_at)`. Counts use each file's latest attempt.
+Migration 002: `files.column_map jsonb` (filled in for files already there), `files.attempt`, `documents.attempt`, and `decisions(document_id, action, changes jsonb, accepted jsonb, note, decided_at)`. Counts use each file's latest attempt.
 
 - [ ] Tests: two invoices with mixed rows and a blank row between them give the right row numbers; a total that appears only on an invoice's second row points at that row; a field with no column has no source
 - [ ] Tests: a database from plan 1 with files in it migrates and keeps every row; the plan 1 score does not change
@@ -80,7 +80,7 @@ Migration 002: `files.column_map jsonb` (filled in for files already there), `fi
 - [ ] Implement, commit
 
 ### 3. A person decides
-`look(conn, document_id, today) -> Detail`, `load_reviewed(conn, document_id, version, corrections, accepted: set[tuple[str, str | None]], note, today) -> Result`, `reject(conn, document_id, version, note)`. `Result` is either a decision or the reasons that still stand. Raises `Changed` for an old version and `AlreadyDecided` for one that is not waiting any more.
+`look(conn, document_id, today) -> Detail`, `load_reviewed(conn, document_id, corrections, accepted, note, today) -> Result`, `reject(conn, document_id, note)`. `Result` is either a decision or the reasons that still stand. Raises `Conflict` for one that is not waiting any more.
 Loading locks the carrier first, then the document, the same order as `load_file`.
 
 - [ ] Tests: accepting exactly the reasons shown loads it; one reason too few loads nothing; a reason with `may_accept = False` can never be accepted; accepting without a note is refused

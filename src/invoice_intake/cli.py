@@ -1,4 +1,4 @@
-"""The command line: setup-demo, load and status."""
+"""The command line: setup-demo, load, status and serve."""
 
 import argparse
 import os
@@ -8,7 +8,10 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import psycopg
+import uvicorn
 
+from invoice_intake import web
+from invoice_intake.api import create_app
 from invoice_intake.checks import PRICE_TOLERANCE
 from invoice_intake.intake import FileResult, load_file
 from invoice_intake.reference import save_reference
@@ -36,11 +39,14 @@ def main(arguments: list[str] | None = None) -> int:
     load.add_argument("files", type=Path, nargs="+", metavar="FILE")
     commands.add_parser("status", help="show what happened to everything so far")
 
+    serve = commands.add_parser("serve", help="open the web page on this computer")
+    serve.add_argument("--port", type=int, default=8010)
+
     options = parser.parse_args(arguments)
     try:
         return _run(options)
-    except psycopg.errors.UndefinedTable:
-        problem = "The Postgres tables are not there yet. Run setup-demo first."
+    except (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedColumn):
+        problem = "The Postgres tables are missing or out of date. Run setup-demo first."
     except psycopg.OperationalError:
         problem = "Could not open the Postgres database. Is Postgres running, and is setup done?"
     except psycopg.ProgrammingError:
@@ -62,7 +68,10 @@ def _run(options: argparse.Namespace) -> int:
             return _setup(conn, options.reference)
         if options.command == "load":
             return _load(conn, options.carrier, options.files)
-        return _status(conn)
+        if options.command == "status":
+            return _status(conn)
+        Store(conn).outcome_counts()  # fails here, not in the browser, if setup is not done
+    return _serve(url, options.port)
 
 
 def _setup(conn: Connection, reference: Path) -> int:
@@ -122,6 +131,19 @@ def _show(path: Path, result: FileResult) -> None:
             print(f"    - Already loaded as record {decision.duplicate_of}.")
         for found in decision.reasons:
             print(f"    - {_printable(found.message)}")
+
+
+def _serve(url: str, port: int) -> int:
+    if not (web.BUILT_PAGE / "index.html").is_file():
+        raise ValueError(
+            "The page is not built yet. In the frontend folder, run npm ci and then npm run build."
+        )
+    app = create_app(url, _price_tolerance())
+    web.add_page(app, web.BUILT_PAGE)
+    print(f"Open http://127.0.0.1:{port} (press Ctrl+C to stop)")
+    # This computer only, because there is no sign-in. No access log: it would name files.
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", access_log=False)
+    return 0
 
 
 def _status(conn: Connection) -> int:

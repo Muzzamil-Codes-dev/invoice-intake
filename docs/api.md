@@ -67,7 +67,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 `GET /api/documents/9` returns one **document**:
 
 ```json
-{"id": 9, "version": 1, "outcome": "needs_person",
+{"id": 9, "outcome": "needs_person", "duplicate": false,
  "file": {"id": 4, "name": "june.csv", "received_at": "2026-12-27T09:30:00Z"},
  "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"},
  "line_count": 1,
@@ -85,6 +85,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 - `sources` gives the row number and column, both counted from 1. A field may have none.
 - `reasons` are the reasons now, for one that is waiting. They can differ from when it arrived.
 - `earlier` is the loaded invoice with the same number, if there is one: `{"invoice_id": 3, "values": {...}, "line_count": 1}`. Accepting `same_number_different_content` replaces it.
+- `duplicate` is true when it is waiting but its invoice has been loaded from another file since.
 - `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below.
 - A decision is `{"action", "changes": [{"field", "from", "to"}], "accepted": [reason], "note", "decided_at"}`. `action` is `loaded`, `duplicate`, `rejected` or `read_again`.
 
@@ -99,13 +100,14 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 `POST /api/documents/9/load`
 
 ```json
-{"version": 1, "corrections": {"total": "120.00"},
- "accepted": [{"code": "price_differs", "field": "line 1 amount"}], "note": "Agreed by phone"}
+{"corrections": {"total": "120.00"},
+ "accepted": [{"code": "price_differs", "field": "line 1 amount", "message": "Line 1 charges ..."}],
+ "note": "Agreed by phone"}
 ```
 
-`accepted` must be exactly the reasons that `check` returns. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...]}`.
+`accepted` must be exactly the reasons that `check` returns, message included. That way, accepting one price never covers another. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...]}`.
 
-`POST /api/documents/9/reject` with `{"version": 1, "note": "Not ours"}`. The note is required. Returns the document.
+`POST /api/documents/9/reject` with `{"note": "Not ours"}`. The note is required. Returns the document.
 
 ## Layouts
 
