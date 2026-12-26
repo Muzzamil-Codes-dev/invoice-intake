@@ -261,7 +261,7 @@ def test_a_new_layout_is_suggested_previewed_and_then_used(ready: Connection) ->
     assert first_three[0].invoice.number == "INV-1"
     assert Store(ready).column_map("new") is None
 
-    result = read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY)
+    result = read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY, no_bank_details=True)
     assert [item.outcome for item in result.documents] == ["loaded", "loaded", "needs_person"]
     assert Store(ready).column_map("new") == COLUMN_MAP
     assert dict(Store(ready).outcome_counts()) == {"loaded": 2, "needs_person": 1}
@@ -274,9 +274,9 @@ def test_a_new_layout_is_suggested_previewed_and_then_used(ready: Connection) ->
 
 def test_two_tabs_reading_the_same_file_again(ready: Connection) -> None:
     file_id, _ = send_new(ready, HEADER + row("INV-1", "N1"))
-    read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY)
+    read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY, no_bank_details=True)
     with pytest.raises(Conflict):
-        read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY)
+        read_again(ready, file_id, 1, "new", COLUMN_MAP, TODAY, no_bank_details=True)
 
 
 def test_an_old_tab_when_the_second_try_stopped_as_well(ready: Connection) -> None:

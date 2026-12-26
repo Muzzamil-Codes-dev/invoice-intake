@@ -277,6 +277,7 @@
           "codes": [
             "ambiguous_date",
             "bank_changed",
+            "price_differs",
             "shipment_of_other_carrier"
           ],
           "invoice": null
@@ -639,6 +640,7 @@
           "outcome": "needs_person",
           "codes": [
             "date_in_future",
+            "price_differs",
             "shipment_already_billed",
             "shipment_of_other_carrier"
           ],

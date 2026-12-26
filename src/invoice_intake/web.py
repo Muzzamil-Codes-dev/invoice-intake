@@ -17,7 +17,7 @@ def add_page(app: FastAPI, folder: Path) -> None:
     def page(path: str) -> FileResponse:
         if path == "api" or path.startswith("api/"):
             raise HTTPException(404)
-        file = (folder / path).resolve()
+        file = (folder / path.replace("\0", "")).resolve()
         if file.is_file() and file.is_relative_to(folder):
             return FileResponse(file)
         return FileResponse(folder / "index.html")  # the page itself knows /documents/9

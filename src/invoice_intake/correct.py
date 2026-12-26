@@ -37,6 +37,12 @@ def apply_corrections(reading: Reading, corrections: dict[str, str]) -> Reading:
     # each value that is still missing has to be named.
     settled = {*corrections, COLUMNS_SHIFTED}
     problems = [problem for problem in reading.problems if problem.field not in settled]
+    if reading.bank_unread and not corrections.get("bank_account", "").strip():
+        message = (
+            "The values on a row are in the wrong columns, so we could not read its bank details. "
+            "Look for them in the original and type them here."
+        )
+        problems.append(reason("bank_unread", message, "bank_account"))
 
     def corrected[T](field: str, label: str, now: T | None, parse: Callable[[str], T]) -> T | None:
         """The typed value, or None if it is blank or unreadable. Otherwise what was there."""

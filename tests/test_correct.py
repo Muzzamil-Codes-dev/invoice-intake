@@ -187,9 +187,12 @@ def test_after_shifted_columns_one_correction_names_every_other_missing_field() 
     assert reasons_after(reading) == [("bad_value", COLUMNS_SHIFTED)]
     corrected = apply_corrections(reading, {"total": "120.00"})
     assert reasons_after(corrected) == [
-        ("missing_field", field)
-        for field in ("issued_on", "currency", "subtotal", "tax")
-        + ("line 1 shipment", "line 1 amount")
+        ("bank_unread", "bank_account"),
+        *(
+            ("missing_field", field)
+            for field in ("issued_on", "currency", "subtotal", "tax")
+            + ("line 1 shipment", "line 1 amount")
+        ),
     ]
 
 

@@ -138,7 +138,7 @@ def look(
             header = read_header(file.content, file.column_map)
 
         if document.waiting and reading:
-            decision = judge(store, reading, document.carrier_id, today, tolerance)
+            decision = _judge(store, document, reading, today, tolerance)
             reasons, duplicate = decision.reasons, decision.outcome == "duplicate"
             values = field_values(reading.invoice)
         else:
@@ -221,7 +221,14 @@ def _correct(
         corrected = apply_corrections(reading, corrections)
     except ValueError as error:
         raise BadInput(str(error)) from error
-    return corrected, judge(store, corrected, document.carrier_id, today, tolerance)
+    return corrected, _judge(store, document, corrected, today, tolerance)
+
+
+def _judge(
+    store: Store, document: StoredDocument, reading: Reading, today: date, tolerance: Decimal
+) -> Decision:
+    where = (document.file_id, document.position, document.carrier_id)
+    return judge(store, reading, *where, today, tolerance)
 
 
 def _earlier(store: Store, carrier_id: str, number: str | None) -> EarlierInvoice | None:
@@ -342,8 +349,14 @@ def read_again(
     column_map: ColumnMap | None,
     today: date,
     tolerance: Decimal = PRICE_TOLERANCE,
+    replaces: str | None = None,
+    no_bank_details: bool = False,
 ) -> FileResult:
-    """Read a file that did not fit its layout once more, as the carrier it came from."""
+    """Read a file that did not fit its layout once more, as the carrier it came from.
+
+    A new layout is used for every later file, so `replaces` names the one the person saw, and
+    `no_bank_details` is their yes to a layout that leaves the bank check out.
+    """
     with conn.transaction():
         store = Store(conn)
         if not store.lock_carrier(carrier_id):
@@ -358,6 +371,10 @@ def read_again(
 
         if column_map:
             _read_with(file.content, carrier_id, column_map)  # refuses a map that cannot work
+            if "bank_account" not in column_map.columns and not no_bank_details:
+                raise BadInput("Please confirm that this file has no bank details.")
+            if store.layout_id(carrier_id) != replaces:
+                raise Conflict("Someone changed this carrier's layout since you opened this.")
             store.save_column_map(carrier_id, column_map)
         used_map = store.column_map(carrier_id)
         changes = (

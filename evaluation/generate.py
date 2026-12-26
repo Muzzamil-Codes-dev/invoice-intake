@@ -341,7 +341,8 @@ def someone_elses_shipment(batch: Batch, carrier: Carrier, owner: Carrier) -> Do
     line = replace(batch.line(owner), description=carrier.descriptions[0])
     invoice = make_invoice(carrier, batch.number(carrier), unclear_day(batch), [line])
     invoice = replace(invoice, bank_account="DE00 TEST 9999 9999 9999")
-    codes = ["ambiguous_date", "shipment_of_other_carrier", "bank_changed"]
+    # The price was agreed in the owner's currency, so it cannot be right either.
+    codes = ["ambiguous_date", "shipment_of_other_carrier", "price_differs", "bank_changed"]
     return stopped(write_rows(carrier, invoice), *codes)
 
 
@@ -385,7 +386,7 @@ def billed_ahead(batch: Batch, carrier: Carrier, loaded: Invoice, owner: Carrier
     day = date(2026, 8, batch.random.randint(13, 28))
     invoice = make_invoice(carrier, batch.number(carrier), day, lines)
     codes = ["date_in_future", "shipment_already_billed", "shipment_of_other_carrier"]
-    return stopped(write_rows(carrier, invoice), *codes)
+    return stopped(write_rows(carrier, invoice), *codes, "price_differs")
 
 
 def written_differently(carrier: Carrier, loaded: Invoice) -> Document:

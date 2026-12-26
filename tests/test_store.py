@@ -63,22 +63,22 @@ def test_only_one_active_invoice_per_number(store: Store, conn: Connection) -> N
         conn.execute("UPDATE invoices SET replaced_by = %s WHERE id = %s", (second, first))
     earlier = store.find_invoice("acme", "INV-001")
     assert earlier is not None and earlier.invoice_id == second
-    assert store.reference_for("acme", ["S1"], ignoring=second).shipments["S1"].billed_by is None
+    assert store.reference_for("acme", ["S1"], ignoring=second).billed == frozenset()
     conn.execute("UPDATE invoices SET replaced_by = id WHERE id = %s", (second,))
     assert store.find_invoice("acme", "INV-001") is None
 
 
-def test_reference_says_who_billed_a_shipment(store: Store) -> None:
+def test_reference_says_which_shipments_were_billed(store: Store) -> None:
     before = store.reference_for("acme", ["s1 ", "S9"])
     assert before.carrier_known and before.carrier_bank == "NL01"
     assert set(before.shipments) == {"S1"}
     assert before.shipments["S1"].agreed_price == Decimal("10.10")
-    assert before.shipments["S1"].billed_by is None
+    assert before.billed == frozenset()
 
     invoice_id = store.save_invoice(INVOICE)
-    assert store.reference_for("acme", ["S1"]).shipments["S1"].billed_by == invoice_id
+    assert store.reference_for("acme", ["S1"]).billed == {"S1"}
     own = store.reference_for("acme", ["S1"], ignoring=invoice_id)
-    assert own.shipments["S1"].billed_by is None
+    assert own.billed == frozenset()
 
 
 def test_an_unknown_carrier(store: Store) -> None:

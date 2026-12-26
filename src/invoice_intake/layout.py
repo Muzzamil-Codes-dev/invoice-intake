@@ -78,6 +78,9 @@ NAMES = {
 # Words that may stand beside a known name without changing its meaning, as in "Total (EUR)".
 HARMLESS_WORDS = {"in", "eur", "gbp", "usd", "chf", "cad", "sek", "nok", "dkk", "pln"}
 
+# A column with one of these may hold bank details, even if we do not know its full name.
+BANK_WORDS = {"iban", "bank", "bic", "swift", "account", "acct", "konto", "rekening", "remit"}
+
 
 @dataclass(frozen=True)
 class Suggestion:
@@ -119,6 +122,21 @@ def suggest(data: bytes, delimiter: str | None = None, encoding: str | None = No
         map=ColumnMap(columns, date_order, decimal_mark or ".", delimiter, encoding),
         unsure=tuple(unsure),
     )
+
+
+def fits_another_delimiter(data: bytes, map: ColumnMap) -> bool:
+    """Whether a file that looks damaged is in order once its columns are split differently."""
+    for delimiter in DELIMITERS:
+        if delimiter == map.delimiter:
+            continue
+        try:
+            rows = split_rows(decode(data, map.encoding), delimiter)
+        except Unreadable:
+            continue
+        width = len(rows[0].cells) if rows else 0
+        if width >= len(map.columns) and all(_fits(row, width) for row in rows):
+            return True
+    return False
 
 
 def plain(name: str) -> str:
@@ -193,6 +211,8 @@ def _columns(header: list[str]) -> tuple[dict[str, str], list[str]]:
             columns[field] = fitting[0]
         elif fitting or field not in OPTIONAL:
             unsure.append(field)
+        elif field == "bank_account" and any(BANK_WORDS & set(_words(name)) for name in header):
+            unsure.append(field)  # missing it would switch off the check for changed accounts
     return columns, unsure
 
 
