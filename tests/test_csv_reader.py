@@ -1,0 +1,163 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
+from invoice_intake.model import Reading
+
+COLUMNS = {
+    "number": "Inv No",
+    "issued_on": "Date",
+    "currency": "Cur",
+    "shipment_ref": "Shipment",
+    "description": "Details",
+    "amount": "Amount",
+    "subtotal": "Net",
+    "tax": "VAT",
+    "total": "Gross",
+    "bank_account": "IBAN",
+}
+PLAIN = ColumnMap(COLUMNS, date_order="dmy", decimal_mark=".", delimiter=",", encoding="utf-8")
+HEADER = "Inv No,Date,Cur,Shipment,Details,Amount,Net,VAT,Gross,IBAN\n"
+ROW_A = "A-1,03/04/2026,EUR,S1,Freight,100.00,100.00,20.00,120.00,NL01\n"
+ROW_B = "B-1,04/04/2026,EUR,S2,Freight,50.00,50.00,10.00,60.00,NL01\n"
+
+
+def read(text: str, column_map: ColumnMap = PLAIN) -> list[Reading]:
+    return read_csv(text.encode(column_map.encoding), "acme", column_map)
+
+
+def codes(reading: Reading) -> list[str]:
+    return [problem.code for problem in reading.problems]
+
+
+def test_two_invoices_in_file_order() -> None:
+    second_line = "B-1,,,S3,Fuel,5.00,,,,\n"
+    first, second = read(HEADER + ROW_B + ROW_A + second_line)
+    assert (first.invoice.number, second.invoice.number) == ("B-1", "A-1")
+    assert [line.shipment_ref for line in first.invoice.lines] == ["S2", "S3"]
+    assert first.problems == second.problems == ()
+    a = second.invoice
+    assert (a.carrier_id, a.issued_on, a.currency) == ("acme", date(2026, 4, 3), "EUR")
+    assert (a.subtotal, a.tax, a.total) == (Decimal("100"), Decimal("20"), Decimal("120"))
+    assert (a.lines[0].amount, a.lines[0].description) == (Decimal("100"), "Freight")
+    assert a.bank_account == "NL01"
+
+
+def test_numbers_written_differently_are_one_invoice() -> None:
+    assert len(read(HEADER + ROW_A + ROW_A.replace("A-1", "a1"))) == 1
+
+
+def test_a_utf8_mark_at_the_start_is_ignored() -> None:
+    data = b"\xef\xbb\xbf" + (HEADER + ROW_A).encode()
+    assert read_csv(data, "acme", PLAIN)[0].problems == ()
+
+
+def test_windows_text_semicolons_and_quoted_delimiters() -> None:
+    column_map = ColumnMap(COLUMNS, "dmy", ",", ";", "cp1252")
+    row = 'A-1;03/04/2026;EUR;S1;"Köln; express";"1.100,50";1.100,50;0,00;1.100,50;NL01\n'
+    [reading] = read(HEADER.replace(",", ";") + row, column_map)
+    assert reading.problems == ()
+    assert reading.invoice.lines[0].description == "Köln; express"
+    assert reading.invoice.total == Decimal("1100.50")
+
+
+def test_quoted_commas() -> None:
+    [reading] = read(HEADER + ROW_A.replace("Freight", '"Freight, urgent"'))
+    assert reading.invoice.lines[0].description == "Freight, urgent"
+
+
+def test_blank_rows_are_skipped() -> None:
+    assert len(read(HEADER + "\n" + ROW_A + ",,,,,,,,,\n \n" + ROW_B)) == 2
+
+
+def test_one_bad_amount_spoils_only_its_own_invoice() -> None:
+    bad, good = read(HEADER + ROW_A.replace("100.00,20.00", "1OO.00,20.00") + ROW_B)
+    assert codes(bad) == ["bad_value"]
+    assert bad.invoice.subtotal is None
+    assert good.problems == ()
+
+
+def test_an_amount_too_large_is_a_bad_value() -> None:
+    [reading] = read(HEADER + ROW_A.replace("120.00", "9999999999999.00"))
+    assert codes(reading) == ["bad_value"]
+
+
+def test_a_dollar_sign_on_a_euro_invoice_is_a_bad_value() -> None:
+    [reading] = read(HEADER + ROW_A.replace("120.00", "$120.00"))
+    assert codes(reading) == ["bad_value"]
+
+
+def test_a_currency_that_is_not_a_code_is_a_bad_value() -> None:
+    [reading] = read(HEADER + ROW_A.replace("EUR", "Euros"))
+    assert codes(reading) == ["bad_value"]
+
+
+def test_rows_without_a_number_are_kept_as_their_own_documents() -> None:
+    row = ROW_A.replace("A-1", "")
+    readings = read(HEADER + row + ROW_B + row)
+    assert len(readings) == 3
+    assert [codes(reading) for reading in readings] == [["missing_field"], [], ["missing_field"]]
+    assert readings[0].problems[0].field == "number"
+
+
+def test_a_total_row_at_the_bottom_never_looks_like_a_good_invoice() -> None:
+    for total_row in (",,,,,150.00,150.00,30.00,180.00,\n", "Total,,,,,,,,180.00,\n"):
+        readings = read(HEADER + ROW_A + ROW_B + total_row)
+        assert len(readings) == 3
+        assert readings[2].invoice.issued_on is None
+
+
+def test_a_missing_mapped_column_stops_the_whole_file() -> None:
+    [reading] = read(HEADER.replace("Gross", "Sum") + ROW_A + ROW_B)
+    assert codes(reading) == ["no_column_map"]
+    assert "Gross" in reading.problems[0].message
+
+
+def test_a_mapped_column_that_appears_twice_stops_the_whole_file() -> None:
+    [reading] = read(HEADER.replace("Details", "Amount") + ROW_A)
+    assert codes(reading) == ["no_column_map"]
+
+
+def test_totals_that_differ_between_rows_of_one_invoice() -> None:
+    [reading] = read(HEADER + ROW_A + ROW_A.replace("120.00", "121.00"))
+    assert codes(reading) == ["bad_value"]
+    assert reading.problems[0].field == "total"
+    assert reading.invoice.total is None
+
+
+def test_a_conflict_in_bank_details_never_repeats_them() -> None:
+    [reading] = read(HEADER + ROW_A + ROW_A.replace("NL01", "XX99"))
+    assert codes(reading) == ["bad_value"]
+    assert "XX99" not in reading.problems[0].message
+    assert "NL01" not in reading.problems[0].message
+
+
+def test_an_unquoted_comma_that_shifts_the_columns_is_noticed() -> None:
+    bad, good = read(HEADER + ROW_A.replace("100.00", "1,100.00", 1) + ROW_B)
+    assert codes(bad) == ["bad_value"]
+    assert bad.invoice.lines[0].amount is None
+    assert good.problems == ()
+
+
+@pytest.mark.parametrize("data", [b"", b"  \n", HEADER.encode(), (HEADER + ",,,\n").encode()])
+def test_files_with_nothing_in_them(data: bytes) -> None:
+    with pytest.raises(Unreadable) as error:
+        read_csv(data, "acme", PLAIN)
+    assert error.value.code == "empty_file"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "cp1252"])
+def test_a_picture_named_csv_is_unreadable(encoding: str) -> None:
+    picture = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
+    column_map = ColumnMap(COLUMNS, "dmy", ".", ",", encoding)
+    with pytest.raises(Unreadable) as error:
+        read_csv(picture, "acme", column_map)
+    assert error.value.code == "unreadable_file"
+
+
+def test_a_quote_that_never_closes_does_not_swallow_the_rest_of_the_file() -> None:
+    with pytest.raises(Unreadable) as error:
+        read(HEADER + ROW_A.replace("Freight", '"Freight') + ROW_B)
+    assert error.value.code == "unreadable_file"
