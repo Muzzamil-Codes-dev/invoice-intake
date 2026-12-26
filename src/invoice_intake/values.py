@@ -1,4 +1,8 @@
-"""Text to exact amounts and dates. Anything that could be misread is refused."""
+"""Text to exact amounts, dates and numbers. Anything that could be misread is refused.
+
+Messages carry on from the name of the field, as in "The total" + "is not an amount...".
+They never repeat the cell, because a wrong column could hold bank details.
+"""
 
 import re
 from datetime import date
@@ -10,6 +14,8 @@ DateOrder = Literal["dmy", "mdy", "ymd"] | None
 
 # numeric(14,2) in Postgres holds twelve digits before the decimal point.
 LARGEST_AMOUNT = Decimal("999999999999.99")
+EARLIEST_YEAR = 2000  # anything older is a typing mistake, such as 0026 for 2026
+LONGEST_NUMBER = 100
 
 CURRENCIES_FOR_SYMBOL = {
     "€": {"EUR"},
@@ -26,7 +32,7 @@ class BadValue(ValueError):
 
 
 def parse_money(text: str, decimal_mark: DecimalMark) -> Decimal:
-    refused = BadValue("bad_value", f'"{text.strip()}" is not an amount we can read safely.')
+    refused = BadValue("bad_value", "is not an amount we can read safely.")
     cleaned = text.strip()
 
     # Accountants write minus twelve as -12, 12- or (12). Two of these at once is unclear.
@@ -55,7 +61,7 @@ def parse_money(text: str, decimal_mark: DecimalMark) -> Decimal:
 
     amount = Decimal(cleaned.replace(thousands_mark, "").replace(decimal_mark, "."))
     if amount > LARGEST_AMOUNT:
-        raise BadValue("bad_value", f'"{text.strip()}" is too large to be an invoice amount.')
+        raise BadValue("bad_value", "is too large to be an invoice amount.")
     return -amount if minus_signs else amount
 
 
@@ -69,7 +75,7 @@ def symbol_disagrees(text: str, currency: str) -> bool:
 
 def parse_date(text: str, order: DateOrder) -> date:
     cleaned = text.strip()
-    refused = BadValue("bad_value", f'"{cleaned}" is not a date we can read.')
+    refused = BadValue("bad_value", "is not a date we can read.")
 
     # A four-digit year at the front can only mean year, month, day.
     year_first = re.fullmatch(r"([0-9]{4})([-/.])([0-9]{1,2})\2([0-9]{1,2})", cleaned)
@@ -94,7 +100,7 @@ def parse_date(text: str, order: DateOrder) -> date:
     if day_first and month_first and day_first != month_first:
         raise BadValue(
             "ambiguous_date",
-            f'"{cleaned}" could be {day_first:%-d %B} or {month_first:%-d %B}. '
+            f"could be {day_first:%-d %B} or {month_first:%-d %B}. "
             "We do not know which way round this carrier writes dates.",
         )
     result = day_first or month_first
@@ -104,6 +110,8 @@ def parse_date(text: str, order: DateOrder) -> date:
 
 
 def _real_date(year: int, month: int, day: int) -> date | None:
+    if year < EARLIEST_YEAR:
+        return None
     try:
         return date(year, month, day)
     except ValueError:
@@ -113,3 +121,15 @@ def _real_date(year: int, month: int, day: int) -> date | None:
 def number_key(number: str) -> str:
     """The form used to compare invoice numbers. Leading zeros count."""
     return re.sub(r"[\s\-./]", "", number).upper()
+
+
+def parse_number(text: str) -> str:
+    """An invoice number as written, unless a spreadsheet damaged it or it hides something."""
+    turned_into_a_figure = re.fullmatch(r"[0-9]+([.,][0-9]+)?E\+[0-9]+", text, re.IGNORECASE)
+    spreadsheet_error = re.match(r"#(N/A|REF!|VALUE!|NAME\?|NUM!|NULL!|DIV/0!)", text)
+    hidden_characters = not "".join(text.split()).isprintable()
+    if turned_into_a_figure or spreadsheet_error or hidden_characters:
+        raise BadValue("bad_value", "was damaged, for example by a spreadsheet.")
+    if len(text) > LONGEST_NUMBER:
+        raise BadValue("bad_value", "is too long to be real.")
+    return text

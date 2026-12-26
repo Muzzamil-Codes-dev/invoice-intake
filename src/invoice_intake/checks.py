@@ -88,6 +88,11 @@ def _sums(invoice: Invoice) -> list[Reason]:
         added = _money(sum(amounts, Decimal(0)))
         message = f"The lines add up to {added}, but the subtotal says {_money(subtotal)}."
         reasons.append(reason("lines_do_not_add_up", message, "subtotal"))
+    if subtotal is not None and tax is not None:
+        opposite_signs = subtotal * tax < 0
+        if opposite_signs or abs(tax) > abs(subtotal):
+            message = f"Tax of {_money(tax)} cannot be right on a subtotal of {_money(subtotal)}."
+            reasons.append(reason("bad_value", message, "tax"))
     if subtotal is not None and tax is not None and total is not None and subtotal + tax != total:
         added = _money(subtotal + tax)
         message = f"The subtotal plus tax is {added}, but the total says {_money(total)}."

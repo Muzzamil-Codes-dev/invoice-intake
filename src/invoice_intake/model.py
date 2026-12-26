@@ -30,6 +30,9 @@ MAY_ACCEPT = {
 }
 REJECTED_CODES = {"unreadable_file", "empty_file"}
 
+# The field of a problem that makes every value on a row untrustworthy.
+COLUMNS_SHIFTED = "columns"
+
 
 @dataclass(frozen=True)
 class Line:

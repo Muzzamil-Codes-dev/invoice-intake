@@ -29,7 +29,9 @@ def connect(url: str) -> Connection:
 
 def create_database(url: str) -> None:
     """Make the database named in the URL, if it is not there yet."""
-    name = conninfo_to_dict(url)["dbname"]
+    name = conninfo_to_dict(url).get("dbname")
+    if not name:
+        raise ValueError("The Postgres URL has no database name at the end.")
     with connect(make_conninfo(url, dbname="postgres")) as conn:
         if not conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(str(name))))
@@ -195,6 +197,7 @@ class Store:
     # Writing
 
     def save_file(self, data: bytes, name: str, carrier_id: str) -> int:
+        name = name.encode("utf-8", "replace").decode()  # file names need not be real text
         fingerprint = hashlib.sha256(data).hexdigest()
         self.conn.execute(
             "INSERT INTO originals VALUES (%s, %s) ON CONFLICT DO NOTHING", (fingerprint, data)

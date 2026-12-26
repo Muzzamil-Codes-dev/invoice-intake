@@ -4,8 +4,10 @@ import argparse
 import os
 import sys
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+
+import psycopg
 
 from invoice_intake.checks import PRICE_TOLERANCE
 from invoice_intake.intake import FileResult, load_file
@@ -35,8 +37,25 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("status", help="show what happened to everything so far")
 
     options = parser.parse_args(arguments)
+    try:
+        return _run(options)
+    except psycopg.errors.UndefinedTable:
+        problem = "The Postgres tables are not there yet. Run setup-demo first."
+    except psycopg.OperationalError:
+        problem = "Could not open the Postgres database. Is Postgres running, and is setup done?"
+    except psycopg.ProgrammingError:
+        problem = "INVOICE_INTAKE_DATABASE_URL is not a Postgres URL we can read."
+    except (OSError, ValueError) as error:
+        problem = str(error)
+    print(problem, file=sys.stderr)
+    return 1
+
+
+def _run(options: argparse.Namespace) -> int:
     url = os.environ.get("INVOICE_INTAKE_DATABASE_URL", DEFAULT_URL)
     if options.command == "setup-demo":
+        if not options.reference.is_file():
+            raise ValueError(f"{options.reference} is not here. Run this from the project folder.")
         create_database(url)
     with connect(url) as conn:
         if options.command == "setup-demo":
@@ -56,7 +75,7 @@ def _setup(conn: Connection, reference: Path) -> int:
 
 def _load(conn: Connection, carrier_id: str, paths: list[Path]) -> int:
     today = datetime.now(UTC).date()
-    tolerance = Decimal(os.environ.get("INVOICE_INTAKE_PRICE_TOLERANCE", str(PRICE_TOLERANCE)))
+    tolerance = _price_tolerance()
     failed = False
     for path in paths:
         try:
@@ -65,18 +84,44 @@ def _load(conn: Connection, carrier_id: str, paths: list[Path]) -> int:
             print(f"{path}: could not be opened ({error.strerror})", file=sys.stderr)
             failed = True
             continue
-        _show(path, load_file(conn, data, path.name, carrier_id, today, tolerance))
+        try:
+            result = load_file(conn, data, path.name, carrier_id, today, tolerance)
+        except psycopg.Error as error:
+            if conn.closed:
+                raise
+            # Only the kind of error: its text can quote the invoice.
+            kind = type(error).__name__
+            print(f"{path}: Postgres refused it, nothing was saved ({kind})", file=sys.stderr)
+            failed = True
+            continue
+        _show(path, result)
     return 1 if failed else 0
 
 
+def _price_tolerance() -> Decimal:
+    text = os.environ.get("INVOICE_INTAKE_PRICE_TOLERANCE", str(PRICE_TOLERANCE))
+    try:
+        tolerance = Decimal(text)
+    except InvalidOperation:
+        tolerance = Decimal("NaN")
+    if not tolerance.is_finite() or tolerance < 0:
+        raise ValueError("INVOICE_INTAKE_PRICE_TOLERANCE must be an amount such as 0.50.")
+    return tolerance
+
+
+def _printable(text: str) -> str:
+    """Text from a file could hold codes that control the terminal."""
+    return "".join(letter if letter.isprintable() else "?" for letter in text)
+
+
 def _show(path: Path, result: FileResult) -> None:
-    print(path.name)
+    print(_printable(path.name))
     for number, decision in zip(result.numbers, result.documents, strict=True):
-        print(f"  {number or '(no invoice number)'}: {SHOWN_AS[decision.outcome]}")
+        print(f"  {_printable(number or '(no invoice number)')}: {SHOWN_AS[decision.outcome]}")
         if decision.duplicate_of:
             print(f"    - Already loaded as record {decision.duplicate_of}.")
         for found in decision.reasons:
-            print(f"    - {found.message}")
+            print(f"    - {_printable(found.message)}")
 
 
 def _status(conn: Connection) -> int:

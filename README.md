@@ -78,12 +78,20 @@ The score, run on 26 December 2026. I set the targets before building it.
 
 On the first run, two stopped documents were marked wrong. The mistake was in the scoring: it counted one reason on several lines as several different reasons. I fixed the scoring and did not change any label.
 
+The score did not find the worst mistakes. A separate review, done by an AI agent told to break the loader, did. It got wrong invoices to load, and a pair of stray quote marks made two invoices vanish without a word, all while the score was perfect. Each of those is now a test.
+
+**Known limits**
+
+- Tax only has to be believable: the same sign as the subtotal and not larger than it. The rate itself is not checked.
+- Two numbers such as `1-12` and `11-2` count as the same number, because dashes are ignored. If they arrive in one file they stop together, and the reason can be confusing.
+- A cell with a line break in it stops the whole file, even when the carrier meant it.
+
 ## How it stays safe
 
 - **A crash leaves nothing half done.** Each file is one database transaction.
 - **Two uploads at once cannot load an invoice twice.** Files from one carrier take turns, and Postgres refuses a second active invoice with the same number.
 - **Amounts are exact.** They are decimals all the way through, never floating point.
-- **Unclear values are refused, not guessed.** `03/04/2026` stops unless we know how that carrier writes dates.
+- **Unclear values are refused, not guessed.** `03/04/2026` stops unless we know how that carrier writes dates. A file with a stray quote mark is refused whole, because it can hide the invoices after it.
 - **Bank details never appear in a reason or on the command line.**
 
 ## Where the code is

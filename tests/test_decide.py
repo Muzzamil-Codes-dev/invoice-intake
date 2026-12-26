@@ -6,7 +6,15 @@ from typing import Any
 import pytest
 
 from invoice_intake.decide import Earlier, decide
-from invoice_intake.model import MAY_ACCEPT, Invoice, Line, Reading, reason
+from invoice_intake.model import (
+    COLUMNS_SHIFTED,
+    MAY_ACCEPT,
+    Invoice,
+    Line,
+    Reading,
+    nothing_read,
+    reason,
+)
 
 FREIGHT = Line("S1", "Freight", Decimal("100.00"))
 FUEL = Line("S2", "Fuel", Decimal("50.00"))
@@ -116,3 +124,10 @@ def test_a_copy_with_a_reading_problem_is_not_called_a_duplicate() -> None:
         "bad_value",
         "same_number_different_content",
     ]
+
+
+def test_a_row_with_shifted_columns_does_not_also_list_everything_as_missing() -> None:
+    shifted = reason("bad_value", "Line 1 has too few values.", COLUMNS_SHIFTED)
+    missing = reason("missing_field", "There is no total.", "total")
+    reading = Reading(nothing_read("acme", shifted).invoice, (shifted,))
+    assert decide(reading, [missing], None).reasons == (shifted,)

@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import psycopg
 import pytest
 
 from invoice_intake import cli
@@ -248,3 +249,101 @@ def test_the_command_line(
     printed_status = capsys.readouterr().out
     assert "Files: 2" in printed_status
     assert "bank_changed: 2" in printed_status
+
+
+@pytest.fixture
+def cli_ready(ready: Connection, monkeypatch: pytest.MonkeyPatch) -> Connection:
+    monkeypatch.setenv("INVOICE_INTAKE_DATABASE_URL", TEST_URL)
+    return ready
+
+
+def write(folder: Path, name: str, text: str) -> str:
+    (folder / name).write_text(text)
+    return str(folder / name)
+
+
+def test_the_command_line_uses_the_price_tolerance_and_todays_date(
+    cli_ready: Connection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("INVOICE_INTAKE_PRICE_TOLERANCE", "5")
+    rows = row("INV-1", "A1", "01/06/2025", "104.00") + row("INV-2", "A2", "01/06/2099")
+    assert cli.main(["load", "--carrier", "acme", write(tmp_path, "a.csv", HEADER + rows)]) == 0
+    printed = capsys.readouterr().out
+    assert "INV-1: loaded" in printed
+    assert "is in the future" in printed
+
+
+@pytest.mark.parametrize("value", ["0,50", "NaN", "Infinity", "-1"])
+def test_a_price_tolerance_that_makes_no_sense_is_refused(
+    cli_ready: Connection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    value: str,
+) -> None:
+    monkeypatch.setenv("INVOICE_INTAKE_PRICE_TOLERANCE", value)
+    file = write(tmp_path, "a.csv", HEADER + row("INV-1", "A1", "01/06/2025"))
+    assert cli.main(["load", "--carrier", "acme", file]) == 1
+    assert "INVOICE_INTAKE_PRICE_TOLERANCE" in capsys.readouterr().err
+    assert count(cli_ready, "files") == 0
+
+
+def test_a_database_error_in_one_file_does_not_stop_the_next(
+    cli_ready: Connection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    real_save = Store.save_file
+
+    def fail_on_first(self: Store, data: bytes, name: str, carrier_id: str) -> int:
+        if name == "a.csv":
+            raise psycopg.errors.ProgramLimitExceeded("the contents of the file")
+        return real_save(self, data, name, carrier_id)
+
+    monkeypatch.setattr(Store, "save_file", fail_on_first)
+    first = write(tmp_path, "a.csv", HEADER + row("INV-1", "A1", "01/06/2025"))
+    second = write(tmp_path, "b.csv", HEADER + row("INV-2", "A2", "01/06/2025"))
+    assert cli.main(["load", "--carrier", "acme", first, second]) == 1
+    printed = capsys.readouterr()
+    assert "a.csv" in printed.err and "contents" not in printed.err
+    assert "INV-2: loaded" in printed.out
+
+
+@pytest.mark.parametrize("url", ["postgresql://127.0.0.1:1/invoice_intake", "not a url"])
+def test_no_database_gives_one_plain_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], url: str
+) -> None:
+    monkeypatch.setenv("INVOICE_INTAKE_DATABASE_URL", url)
+    assert cli.main(["status"]) == 1
+    assert "Postgres" in capsys.readouterr().err
+
+
+def test_status_before_setup_says_what_to_run(
+    cli_ready: Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli_ready.execute("DROP SCHEMA public CASCADE")
+    cli_ready.execute("CREATE SCHEMA public")
+    assert cli.main(["status"]) == 1
+    assert "setup-demo" in capsys.readouterr().err
+
+
+def test_setup_without_its_file_or_a_database_name(
+    cli_ready: Connection, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["setup-demo", "nowhere.json"]) == 1
+    assert "nowhere.json" in capsys.readouterr().err
+    monkeypatch.setenv("INVOICE_INTAKE_DATABASE_URL", TEST_URL.rsplit("/", 1)[0])
+    assert cli.main(["setup-demo", "evaluation/data/reference.json"]) == 1
+    assert "database name" in capsys.readouterr().err
+
+
+def test_text_from_a_file_cannot_control_the_terminal(
+    cli_ready: Connection, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = write(tmp_path, "a.csv", HEADER + row("INV-1", "A\x1b[2J", "01/06/2025"))
+    assert cli.main(["load", "--carrier", "acme", file]) == 0
+    assert "\x1b" not in capsys.readouterr().out

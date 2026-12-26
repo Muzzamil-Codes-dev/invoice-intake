@@ -36,6 +36,7 @@ class Score:
     duplicates_caught: Share
     clean_loaded: Share
     right_reason: Share
+    mismatches: int  # every difference of any kind, including extra documents
 
 
 def score(labels: dict[Key, Judged], results: dict[Key, Judged]) -> Score:
@@ -55,6 +56,7 @@ def score(labels: dict[Key, Judged], results: dict[Key, Judged]) -> Score:
         clean_loaded=matching({"loaded"}),
         # Exactly the right set of reasons. One too few or too many does not count.
         right_reason=matching({"needs_person", "rejected"}),
+        mismatches=sum(labels.get(key) != results.get(key) for key in labels.keys() | results),
     )
 
 
@@ -100,18 +102,21 @@ def run(conn: Connection, folder: Path) -> tuple[dict[Key, Judged], dict[Key, Ju
     return labels, results
 
 
-def show(title: str, labels: dict[Key, Judged], results: dict[Key, Judged]) -> None:
+def show(title: str, labels: dict[Key, Judged], results: dict[Key, Judged]) -> int:
+    """Print the score and every difference. Returns how many there were."""
     result = score(labels, results)
     print(f"\n{title}: {len(labels)} documents")
     print(f"  Wrongly loaded          {result.wrongly_loaded}   (target 0)")
     print(f"  Duplicates caught       {_share(result.duplicates_caught)}   (target all)")
     print(f"  Clean ones loaded       {_share(result.clean_loaded)}   (target 80%)")
     print(f"  Stopped, right reasons  {_share(result.right_reason)}   (target 90%)")
+    print(f"  Any difference at all   {result.mismatches}")
     for key in sorted(labels.keys() | results.keys()):
         if labels.get(key) != results.get(key):
             print(f"  {key[0]}, document {key[1]}")
             print(f"    expected {labels.get(key)}")
             print(f"    got      {results.get(key)}")
+    return result.mismatches
 
 
 def _share(share: Share) -> str:
@@ -119,19 +124,21 @@ def _share(share: Share) -> str:
     return f"{right} of {total}" + (f" ({right / total:.0%})" if total else "")
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     default = [Path("evaluation/data"), Path("evaluation/handmade")]
     parser.add_argument("folders", type=Path, nargs="*", default=default)
     folders = parser.parse_args().folders
 
     url = os.environ.get("INVOICE_INTAKE_EVAL_URL", f"postgresql://localhost/{DATABASE}")
+    mismatches = 0
     with open_empty(url, DATABASE) as conn:
         migrate(conn)
         for folder in folders:
             labels, results = run(conn, folder)
-            show(folder.name, labels, results)
+            mismatches += show(folder.name, labels, results)
+    return 1 if mismatches else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

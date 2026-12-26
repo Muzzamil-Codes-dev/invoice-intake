@@ -5,7 +5,15 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from invoice_intake.checks import bank_key, shipment_key
-from invoice_intake.model import REJECTED_CODES, Decision, Invoice, Reading, Reason, reason
+from invoice_intake.model import (
+    COLUMNS_SHIFTED,
+    REJECTED_CODES,
+    Decision,
+    Invoice,
+    Reading,
+    Reason,
+    reason,
+)
 from invoice_intake.values import number_key
 
 
@@ -37,11 +45,11 @@ def decide(reading: Reading, reasons: list[Reason], earlier: Earlier | None) -> 
 
 def _all_reasons(reading: Reading, reasons: list[Reason]) -> list[Reason]:
     """A value that could not be read is not also reported as missing."""
-    fields_with_problems = {problem.field for problem in reading.problems}
+    unread = {problem.field for problem in reading.problems}
     return list(reading.problems) + [
         item
         for item in reasons
-        if item.code != "missing_field" or item.field not in fields_with_problems
+        if item.code != "missing_field" or not unread & {item.field, COLUMNS_SHIFTED}
     ]
 
 

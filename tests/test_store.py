@@ -62,6 +62,9 @@ def test_only_one_active_invoice_per_number(store: Store, conn: Connection) -> N
         conn.execute("UPDATE invoices SET replaced_by = %s WHERE id = %s", (second, first))
     earlier = store.find_invoice("acme", "INV-001")
     assert earlier is not None and earlier.invoice_id == second
+    assert store.reference_for("acme", ["S1"], ignoring=second).shipments["S1"].billed_by is None
+    conn.execute("UPDATE invoices SET replaced_by = id WHERE id = %s", (second,))
+    assert store.find_invoice("acme", "INV-001") is None
 
 
 def test_reference_says_who_billed_a_shipment(store: Store) -> None:
@@ -101,3 +104,7 @@ def test_an_original_is_kept_once_and_each_arrival_is_recorded(
 def test_the_wiping_helper_refuses_any_other_database() -> None:
     with pytest.raises(ValueError, match="only accepts invoice_intake_test"):
         open_empty("postgresql://localhost/invoice_intake", "invoice_intake_test")
+
+
+def test_a_file_name_that_is_not_real_text_is_still_recorded(store: Store) -> None:
+    assert store.save_file(b"x", "\udcff.csv", "acme") > 0

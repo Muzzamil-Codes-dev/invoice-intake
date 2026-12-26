@@ -63,6 +63,11 @@ def test_an_extra_loaded_document_is_wrongly_loaded() -> None:
     assert score(LABELS, {**LABELS, ("a.csv", 3): CLEAN}).wrongly_loaded == 1
 
 
+def test_every_difference_is_counted_even_an_extra_stopped_document() -> None:
+    assert score(LABELS, LABELS).mismatches == 0
+    assert score(LABELS, {**LABELS, ("a.csv", 3): STOPPED}).mismatches == 1
+
+
 def test_stored_values_are_compared_as_exact_text() -> None:
     line = Line("S1", "Freight", Decimal("100.00"))
     invoice = Invoice(

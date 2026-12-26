@@ -116,8 +116,9 @@ def test_a_missing_mapped_column_stops_the_whole_file() -> None:
 
 
 def test_a_mapped_column_that_appears_twice_stops_the_whole_file() -> None:
-    [reading] = read(HEADER.replace("Details", "Amount") + ROW_A)
+    [reading] = read(HEADER.replace("\n", ",amount\n") + ROW_A.replace("\n", ",7.00\n"))
     assert codes(reading) == ["no_column_map"]
+    assert "more than once" in reading.problems[0].message
 
 
 def test_totals_that_differ_between_rows_of_one_invoice() -> None:
@@ -161,3 +162,44 @@ def test_a_quote_that_never_closes_does_not_swallow_the_rest_of_the_file() -> No
     with pytest.raises(Unreadable) as error:
         read(HEADER + ROW_A.replace("Freight", '"Freight') + ROW_B)
     assert error.value.code == "unreadable_file"
+
+
+def test_stray_quotes_cannot_hide_the_invoices_between_them() -> None:
+    header = HEADER.replace("\n", ",Notes\n")
+    rows = [
+        ROW_A.replace("\n", ',"call us\n'),
+        ROW_B.replace("\n", ",\n"),
+        ROW_B.replace("B-1", "C-1").replace("\n", ',pallet 40"\n'),
+    ]
+    with pytest.raises(Unreadable) as error:
+        read(header + "".join(rows))
+    assert error.value.code == "unreadable_file"
+
+
+def test_utf8_text_from_a_carrier_saved_as_windows_is_not_garbled() -> None:
+    column_map = ColumnMap(COLUMNS, "dmy", ".", ",", "cp1252")
+    data = (HEADER + ROW_A.replace("Freight", "München")).encode("utf-8")
+    [reading] = read_csv(data, "acme", column_map)
+    assert codes(reading) == ["no_column_map"]
+
+
+def test_a_row_with_a_cell_missing_is_not_read_one_column_along() -> None:
+    bad, good = read(HEADER + ROW_A.replace("20.00,", "", 1) + ROW_B)
+    assert codes(bad) == ["bad_value"]
+    assert "NL01" not in bad.problems[0].message
+    assert bad.invoice.total is None
+    assert good.problems == ()
+
+
+def test_a_damaged_invoice_number() -> None:
+    [reading] = read(HEADER + ROW_A.replace("A-1", "1.23457E+12"))
+    assert codes(reading) == ["bad_value"]
+    assert reading.invoice.number is None
+
+
+def test_a_bad_value_says_where_it_is() -> None:
+    [reading] = read(HEADER + ROW_A.replace("100.00,100.00", "1OO.00,x"))
+    assert [problem.message for problem in reading.problems] == [
+        "The amount on line 1 is not an amount we can read safely.",
+        "The subtotal is not an amount we can read safely.",
+    ]

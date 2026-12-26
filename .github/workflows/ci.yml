@@ -24,6 +24,7 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       INVOICE_INTAKE_TEST_URL: postgresql://postgres:ci-only@localhost/invoice_intake_test
+      INVOICE_INTAKE_EVAL_URL: postgresql://postgres:ci-only@localhost/invoice_intake_eval
     steps:
       # Pinned to a commit because a tag can be moved later.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,3 +36,5 @@ jobs:
       - run: uv run --locked ruff format --check .
       - run: uv run --locked mypy
       - run: uv run --locked pytest
+      # Fails if any labelled document ends differently from its label.
+      - run: uv run --locked python -m evaluation.score

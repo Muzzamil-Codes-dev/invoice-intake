@@ -6,7 +6,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 
-from invoice_intake.model import Invoice, Line, Reading, Reason, amount_field, nothing_read, reason
+from invoice_intake.model import (
+    COLUMNS_SHIFTED,
+    Invoice,
+    Line,
+    Reading,
+    Reason,
+    amount_field,
+    nothing_read,
+    reason,
+)
 from invoice_intake.values import (
     BadValue,
     DateOrder,
@@ -14,10 +23,13 @@ from invoice_intake.values import (
     number_key,
     parse_date,
     parse_money,
+    parse_number,
     symbol_disagrees,
 )
 
+UTF8_MARK = b"\xef\xbb\xbf"
 LABELS = {
+    "number": "invoice number",
     "issued_on": "invoice date",
     "currency": "currency",
     "subtotal": "subtotal",
@@ -46,6 +58,9 @@ class Unreadable(ValueError):
 
 
 def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
+    if _is_utf8_by_surprise(data, map.encoding):
+        message = "The text is saved in another way than usual, so its letters would be garbled."
+        return [nothing_read(carrier_id, reason("no_column_map", message))]
     rows = _rows(_text(data, map.encoding), map.delimiter)
     if len(rows) < 2:
         raise Unreadable("empty_file", "The file has no invoice rows in it.")
@@ -65,8 +80,19 @@ def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
     ]
 
 
+def _is_utf8_by_surprise(data: bytes, encoding: str) -> bool:
+    """Windows encodings accept UTF-8 without complaint and turn "ü" into "Ã¼"."""
+    if encoding.lower().startswith("utf") or data.isascii() or data.startswith(UTF8_MARK):
+        return False
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def _text(data: bytes, encoding: str) -> str:
-    if data.startswith(b"\xef\xbb\xbf"):
+    if data.startswith(UTF8_MARK):
         encoding = "utf-8-sig"
     try:
         text = data.decode(encoding)
@@ -78,12 +104,16 @@ def _text(data: bytes, encoding: str) -> str:
 
 
 def _rows(text: str, delimiter: str) -> list[list[str]]:
-    """Every row with something in it. Strict, so an open quote cannot swallow later rows."""
+    """Every row with something in it."""
     try:
         rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True))
     except csv.Error as error:
         message = "The file is damaged: its quotes or columns do not match up."
         raise Unreadable("unreadable_file", message) from error
+    if any("\n" in cell or "\r" in cell for row in rows for cell in row):
+        # Two stray quotes can turn all the invoices between them into one long cell.
+        message = "A cell runs over several lines, which usually means a stray quote mark."
+        raise Unreadable("unreadable_file", message)
     return [row for row in rows if any(cell.strip() for cell in row)]
 
 
@@ -117,16 +147,26 @@ def _reading(
     problems: list[Reason] = []
     rows: list[Row] = []
     for line_number, row in enumerate(group, start=1):
-        if any(cell.strip() for cell in row[len(header) :]):
-            # An unquoted comma moved every later value one column along. Trust none of them.
-            message = f"Line {line_number} has more values than the file has columns."
-            problems.append(reason("bad_value", message, amount_field(line_number)))
+        too_many = any(cell.strip() for cell in row[len(header) :])
+        if too_many or len(row) < len(header):
+            # A missing or extra comma moved the values into the wrong columns. Trust none.
+            amount_of_values = "more" if too_many else "fewer"
+            message = f"Line {line_number} has {amount_of_values} values than the file has columns."
+            problems.append(reason("bad_value", message, COLUMNS_SHIFTED))
             rows.append({"number": _cell(row, positions.get("number"))})
         else:
             rows.append({field: _cell(row, position) for field, position in positions.items()})
 
-    number = rows[0].get("number", "")
-    if not number_key(number):
+    def unreadable(field: str, label: str, error: BadValue) -> None:
+        problems.append(reason(error.code, f"The {label} {error.message}", field))
+
+    number = None
+    if number_key(rows[0].get("number", "")):
+        try:
+            number = parse_number(rows[0]["number"])
+        except BadValue as error:
+            unreadable("number", LABELS["number"], error)
+    else:
         problems.append(reason("missing_field", "There is no invoice number.", "number"))
 
     def shared[T](field: str, parse: Callable[[str], T]) -> T | None:
@@ -136,7 +176,7 @@ def _reading(
             try:
                 value = parse(text)
             except BadValue as error:
-                problems.append(reason(error.code, error.message, field))
+                unreadable(field, LABELS[field], error)
                 return None
             if value not in values:
                 values.append(value)
@@ -150,7 +190,7 @@ def _reading(
 
     def money(text: str) -> Decimal:
         if currency and symbol_disagrees(text, currency):
-            raise BadValue("bad_value", f'"{text}" does not match the currency {currency}.')
+            raise BadValue("bad_value", f"does not match the currency {currency}.")
         return parse_money(text, map.decimal_mark)
 
     lines = []
@@ -160,14 +200,14 @@ def _reading(
             try:
                 amount = money(line_row["amount"])
             except BadValue as error:
-                problems.append(reason(error.code, error.message, amount_field(line_number)))
+                unreadable(amount_field(line_number), f"amount on line {line_number}", error)
         lines.append(
             Line(line_row.get("shipment_ref") or None, line_row.get("description", ""), amount)
         )
 
     invoice = Invoice(
         carrier_id=carrier_id,
-        number=number if number_key(number) else None,
+        number=number,
         issued_on=shared("issued_on", lambda text: parse_date(text, map.date_order)),
         currency=currency,
         lines=tuple(lines),
@@ -182,5 +222,5 @@ def _reading(
 def _currency(text: str) -> str:
     code = text.upper()
     if len(code) != 3 or not code.isascii() or not code.isalpha():
-        raise BadValue("bad_value", f'"{text}" is not a currency code such as EUR.')
+        raise BadValue("bad_value", "is not a currency code such as EUR.")
     return code

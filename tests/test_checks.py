@@ -192,3 +192,19 @@ def test_no_bank_details_anywhere_pass() -> None:
 def test_every_reason_is_returned() -> None:
     wrong = replace(CLEAN, total=Decimal("190.00"), bank_account="XX99")
     assert set(codes(wrong)) == {"total_does_not_add_up", "bank_changed"}
+
+
+@pytest.mark.parametrize(
+    ("subtotal", "tax", "stops"),
+    [
+        ("100.00", "100.01", True),
+        ("100.00", "-60.00", True),
+        ("0.00", "5.00", True),
+        ("100.00", "100.00", False),
+        ("-100.00", "-20.00", False),
+    ],
+)
+def test_tax_that_cannot_be_right(subtotal: str, tax: str, stops: bool) -> None:
+    net, vat = Decimal(subtotal), Decimal(tax)
+    invoice = replace(CLEAN, subtotal=net, tax=vat, total=net + vat)
+    assert ("tax" in [item.field for item in run(invoice) if item.code == "bad_value"]) == stops

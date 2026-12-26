@@ -10,6 +10,7 @@ from invoice_intake.values import (
     number_key,
     parse_date,
     parse_money,
+    parse_number,
     symbol_disagrees,
 )
 
@@ -85,6 +86,8 @@ def test_dates(text: str, order: DateOrder, expected: date) -> None:
         ("03/04-2026", "dmy", "bad_value"),
         ("", "dmy", "bad_value"),
         ("soon", "dmy", "bad_value"),
+        ("01/06/0026", "dmy", "bad_value"),
+        ("01/06/1926", None, "bad_value"),
     ],
 )
 def test_dates_that_are_refused(text: str, order: DateOrder, code: str) -> None:
@@ -97,3 +100,25 @@ def test_invoice_numbers_ignore_case_and_punctuation_but_not_zeros() -> None:
     assert number_key("INV-001") == number_key("inv 0.0/1") == "INV001"
     assert number_key("INV-001") != number_key("INV1")
     assert number_key(" - ") == ""
+
+
+@pytest.mark.parametrize("text", ["INV-001", "000123", "#123", "12E05", "2026/0412", "RE 7", "Ä-1"])
+def test_ordinary_invoice_numbers(text: str) -> None:
+    assert parse_number(text) == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["1.23457E+12", "1,2E+7", "#N/A", "#REF!", "\u200b", "INV\u200b1", "A\x1b[2J", "9" * 101],
+)
+def test_numbers_damaged_by_a_spreadsheet_or_hiding_something(text: str) -> None:
+    with pytest.raises(BadValue) as error:
+        parse_number(text)
+    assert error.value.code == "bad_value"
+
+
+def test_messages_never_repeat_what_was_in_the_cell() -> None:
+    for parse in (lambda: parse_money("GB00 TEST", "."), lambda: parse_date("GB00 TEST", "dmy")):
+        with pytest.raises(BadValue) as error:
+            parse()
+        assert "GB00" not in error.value.message
