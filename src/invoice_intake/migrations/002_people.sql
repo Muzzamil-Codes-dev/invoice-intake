@@ -11,9 +11,6 @@ ALTER TABLE documents ADD COLUMN attempt integer NOT NULL DEFAULT 1;
 ALTER TABLE documents DROP CONSTRAINT documents_file_id_position_key;
 ALTER TABLE documents ADD UNIQUE (file_id, attempt, position);
 
--- Goes up with every decision, so an old browser tab cannot overwrite a newer one.
-ALTER TABLE documents ADD COLUMN version integer NOT NULL DEFAULT 1;
-
 CREATE VIEW current_documents AS
     SELECT documents.*, files.carrier_id, files.name AS file_name, files.received_at
     FROM documents JOIN files ON files.id = file_id AND files.attempt = documents.attempt;

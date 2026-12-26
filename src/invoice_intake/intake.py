@@ -37,15 +37,27 @@ def load_file(
         carrier_known = store.lock_carrier(carrier_id)
         column_map = store.column_map(carrier_id)
         file_id = store.save_file(data, name, carrier_id, column_map)
-        readings = read(data, carrier_id, carrier_known, column_map)
+        return record(store, file_id, carrier_id, carrier_known, column_map, data, today, tolerance)
 
-        decisions = []
-        for position, reading in enumerate(readings, start=1):
-            # Decided one at a time, so the second invoice in a file sees the first as loaded.
-            decision = _decide(store, reading, carrier_id, today, tolerance)
-            store.save_document(file_id, position, reading, decision)
-            decisions.append(decision)
 
+def record(
+    store: Store,
+    file_id: int,
+    carrier_id: str,
+    carrier_known: bool,
+    column_map: ColumnMap | None,
+    data: bytes,
+    today: date,
+    tolerance: Decimal,
+) -> FileResult:
+    """Read a stored file and record what happens to each document. Needs a transaction."""
+    readings = read(data, carrier_id, carrier_known, column_map)
+    decisions = []
+    for position, reading in enumerate(readings, start=1):
+        # Decided one at a time, so the second invoice in a file sees the first as loaded.
+        decision = judge(store, reading, carrier_id, today, tolerance)
+        store.save_document(file_id, position, reading, decision)
+        decisions.append(decision)
     return FileResult(file_id, decisions, [reading.invoice.number for reading in readings])
 
 
@@ -65,9 +77,10 @@ def read(
         return [nothing_read(carrier_id, reason(error.code, error.message))]
 
 
-def _decide(
+def judge(
     store: Store, reading: Reading, carrier_id: str, today: date, tolerance: Decimal
 ) -> Decision:
+    """Check one document against what the database knows now, and decide."""
     invoice = reading.invoice
     if not invoice.lines:  # the whole file stopped, so there is no invoice to check
         return decide(reading, [], None)
