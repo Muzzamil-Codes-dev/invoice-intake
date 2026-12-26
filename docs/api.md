@@ -1,0 +1,147 @@
+# The API
+
+`uv run invoice-intake serve` starts it on `http://127.0.0.1:8010`. It only answers on this computer, because there is no sign-in.
+
+Amounts are text such as `"120.00"`, dates are `"2026-04-03"`, and times are UTC. Every error is `{"error": "one plain sentence"}`.
+
+| Status | Meaning |
+|---|---|
+| 403 | Another host name, or a write sent from another website |
+| 404 | Not there |
+| 409 | It changed since you opened it, or it was already decided |
+| 413 | The file is over 5 MB |
+| 422 | The input makes no sense |
+| 503 | Postgres is not answering |
+
+## Shapes used below
+
+**Reason**
+
+```json
+{"code": "price_differs", "message": "Line 1 charges ...", "field": "line 1 amount", "may_accept": true}
+```
+
+**Field names**, for values, corrections, sources and reasons: `number`, `issued_on`, `currency`, `subtotal`, `tax`, `total`, `bank_account`, and for each line `line 1 shipment`, `line 1 description`, `line 1 amount`. A reason can also have the field `lines`, `columns`, `carrier`, `carrier_id` or `null`, which belong to the whole document.
+
+**Map**
+
+```json
+{"columns": {"number": "Inv No", "shipment_ref": "Job", "amount": "Amount"},
+ "date_order": "dmy", "decimal_mark": ".", "delimiter": ",", "encoding": "utf-8"}
+```
+
+The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `description`, `amount`, `subtotal`, `tax`, `total`, `bank_account`. The last one and `description` may be left out. `date_order` is `dmy`, `mdy`, `ymd` or `null`. `delimiter` is `,` `;` tab or `|`. `encoding` is `utf-8` or `cp1252`.
+
+## Files
+
+`GET /api/carriers`
+
+```json
+{"carriers": [{"id": "harbour-line", "name": "Harbour Line Haulage", "has_layout": true}]}
+```
+
+`POST /api/files?carrier=harbour-line&name=june.csv`, with the file as the body. **Result:**
+
+```json
+{"file_id": 4, "documents": [
+  {"id": 9, "number": "HL-1", "outcome": "needs_person", "reasons": []}]}
+```
+
+`outcome` is `loaded`, `needs_person`, `duplicate` or `rejected`. `number` can be `null`.
+
+`GET /api/files/4/original` downloads the file exactly as it came.
+
+## Documents
+
+`GET /api/documents` lists everything waiting for a person, oldest first.
+
+```json
+{"documents": [
+  {"id": 9, "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"}, "number": "HL-1",
+   "total": "120.00", "currency": "GBP", "file_name": "june.csv",
+   "received_at": "2026-12-27T09:30:00Z", "reasons": []}]}
+```
+
+`carrier.name` is `null` for a carrier we do not know. `number`, `total` and `currency` can be `null`.
+
+`GET /api/documents/9` returns one **document**:
+
+```json
+{"id": 9, "version": 1, "outcome": "needs_person",
+ "file": {"id": 4, "name": "june.csv", "received_at": "2026-12-27T09:30:00Z"},
+ "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"},
+ "line_count": 1,
+ "values": {"number": "HL-1", "issued_on": "2026-06-01", "total": null, "line 1 amount": "100.00"},
+ "header": ["Invoice No", "Invoice Date"],
+ "rows": [{"number": 2, "cells": ["HL-1", "01/06/2026"]}],
+ "sources": {"number": [2, 1]},
+ "reasons": [],
+ "earlier": null,
+ "needs_layout": false,
+ "decisions": []}
+```
+
+- `values` has every field, `null` when it is missing or could not be read. For a decided document it includes the corrections.
+- `sources` gives the row number and column, both counted from 1. A field may have none.
+- `reasons` are the reasons now, for one that is waiting. They can differ from when it arrived.
+- `earlier` is the loaded invoice with the same number, if there is one: `{"invoice_id": 3, "values": {...}, "line_count": 1}`. Accepting `same_number_different_content` replaces it.
+- `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below.
+- A decision is `{"action", "changes": [{"field", "from", "to"}], "accepted": [reason], "note", "decided_at"}`. `action` is `loaded`, `duplicate`, `rejected` or `read_again`.
+
+`POST /api/documents/9/check` with `{"corrections": {"total": "120.00"}}` saves nothing.
+
+```json
+{"values": {"total": "120.00"}, "reasons": [], "duplicate": false}
+```
+
+`duplicate` is true when the corrected invoice is one we already have.
+
+`POST /api/documents/9/load`
+
+```json
+{"version": 1, "corrections": {"total": "120.00"},
+ "accepted": [{"code": "price_differs", "field": "line 1 amount"}], "note": "Agreed by phone"}
+```
+
+`accepted` must be exactly the reasons that `check` returns. A note is required when anything is accepted. **Result:** `{"saved": true, "document": {...}}`, where the outcome can also be `duplicate`. If something still stops it, nothing is saved: `{"saved": false, "reasons": [...]}`.
+
+`POST /api/documents/9/reject` with `{"version": 1, "note": "Not ours"}`. The note is required. Returns the document.
+
+## Layouts
+
+`GET /api/files/4/layout` suggests a map. Add `?delimiter=;&encoding=cp1252` to try others.
+
+```json
+{"attempt": 1, "carrier_id": "new-one", "has_layout": false,
+ "header": ["Inv No", "Date"], "sample_rows": [["A-1", "03/04/2026"]],
+ "map": {"columns": {}, "date_order": null, "decimal_mark": ".", "delimiter": ",", "encoding": "utf-8"},
+ "unsure": ["total", "date_order"]}
+```
+
+`unsure` names what a person has to choose: a key of `columns`, `date_order` or `decimal_mark`. `has_layout` means saving replaces the carrier's present layout.
+
+`POST /api/files/4/layout/preview` with `{"map": {...}}` saves nothing.
+
+```json
+{"count": 12, "documents": [
+  {"line_count": 1, "values": {"number": "A-1"}, "problems": []}]}
+```
+
+It shows the first three.
+
+`POST /api/files/4/read-again` with `{"attempt": 1, "carrier_id": "new-one", "map": {...}}` saves the map for that carrier and reads the file again. `map` can be `null` to use the carrier's saved one. Returns the same as sending a file.
+
+## Progress
+
+`GET /api/progress`
+
+```json
+{"files": 28, "documents": 45,
+ "outcomes": {"loaded": 25, "needs_person": 14, "duplicate": 2, "rejected": 4},
+ "carriers": [{"id": "harbour-line", "name": "Harbour Line Haulage",
+               "loaded": 9, "needs_person": 4, "duplicate": 1, "rejected": 1}],
+ "reasons": [{"code": "bank_changed", "count": 2,
+              "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"}, "carrier_count": 1}]}
+```
+
+`reasons` are for documents still waiting, most common first, with the carrier behind most of each.
