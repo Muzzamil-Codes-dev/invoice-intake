@@ -83,7 +83,7 @@
 }
 
 .doc-differences {
-  max-height: 24rem;
+  max-height: 40rem;
 }
 
 .doc-differences table {
@@ -100,6 +100,11 @@
   overflow-wrap: anywhere;
   text-align: left;
   vertical-align: top;
+}
+
+.doc-differences th {
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .doc-rows td {

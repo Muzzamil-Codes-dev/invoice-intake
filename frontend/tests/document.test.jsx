@@ -445,3 +445,11 @@ it("shows the invoice we have when the number is corrected to its number", async
   await user.type(number, "HL-2001");
   expect(await screen.findByRole("heading", { name: title }, slow)).toBeTruthy();
 });
+
+it("writes the date out, because a date box can show day and month either way round", async () => {
+  await openDocument("HL-2003");
+  const date = screen.getByLabelText("Invoice date");
+  fireEvent.change(date, { target: { value: "2026-04-03" } });
+  const written = screen.getByText("3 April 2026");
+  expect(date.getAttribute("aria-describedby")).toContain(written.id);
+});

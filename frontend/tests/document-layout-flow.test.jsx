@@ -44,6 +44,8 @@ describe("a file with a new layout", () => {
     const total = screen.getByLabelText("Total");
     expect(total.value).toBe("");
     expect(document.getElementById(total.getAttribute("aria-describedby")).textContent).toMatch(/We are not sure/);
+    await choose(userEvent.setup(), "Total", "Amount Due");
+    expect(total.getAttribute("aria-describedby")).toBeNull();
     expect(screen.getByRole("cell", { name: "Ely to Norwich" })).toBeTruthy();
     expect(screen.getByText(/Bank details will not be checked for this carrier/)).toBeTruthy();
   });
@@ -120,7 +122,7 @@ describe("a file with a new layout", () => {
     await waitFor(() => expect(server.calls.some(({ url }) => url.includes("delimiter=%3B"))).toBe(true));
     await waitFor(() => expect(screen.getByLabelText("Invoice number").value).toBe(""));
     expect(document.activeElement).toBe(screen.getByLabelText("What separates the columns"));
-    expect(needs()).toMatch(/Choose the column for the invoice number/);
+    expect(needs()).toMatch(/Choose the invoice number/);
   });
 
   it("asks which carrier a file is from, and offers the layout it has", async () => {

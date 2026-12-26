@@ -35,7 +35,7 @@ describe("choosing a layout", () => {
     // The server suggests a point here, and says it is only a guess.
     expect(choices).toMatchObject({ date_order: "", decimal_mark: "" });
     expect(texts(choices)).toEqual([
-      "Choose the column for the total",
+      "Choose the total",
       "Choose the date order",
       "Choose the decimal mark",
     ]);

@@ -42,7 +42,7 @@ export function whatLayoutNeeds({ carrierId, choices }) {
   if (!carrierId) need("carrier", "Choose the carrier");
   const used = new Set();
   for (const [field, name] of Object.entries(choices.columns)) {
-    if (!name && !OPTIONAL_COLUMNS.includes(field)) need(field, `Choose the column for ${inSentence(field)}`);
+    if (!name && !OPTIONAL_COLUMNS.includes(field)) need(field, `Choose ${inSentence(field)}`);
     if (name && used.has(name)) need(field, `\u201c${name}\u201d is chosen twice`);
     used.add(name);
   }

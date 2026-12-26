@@ -26,7 +26,7 @@ export default function DecidedDocument({ document, isNew }) {
         {isReadAgain ? (
           <Notice title="This file was read again">What we found in it then has taken the place of this page.</Notice>
         ) : (
-          <Notice tone={isNew ? "good" : "info"}>
+          <Notice tone={isNew && outcome === "loaded" ? "good" : "info"}>
             <OutcomeBadge outcome={outcome} />
             <p>{isNew ? JUST_DECIDED[outcome] : OUTCOMES[outcome].meaning}</p>
           </Notice>

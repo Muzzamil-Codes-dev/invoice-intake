@@ -14,6 +14,7 @@ const widthOf = (header, rows) => Math.max(header.length, ...rows.map(({ cells }
 export default function OriginalTable({ file, header, rows, sources = {}, pointedField = null, caption }) {
   const box = useRef(null);
   const [markedRow, markedColumn] = sources[pointedField] ?? [];
+  const canPoint = Object.keys(sources).length > 0;
   const hasNumbers = rows[0]?.number !== undefined;
   const width = widthOf(header, rows);
 
@@ -38,7 +39,7 @@ export default function OriginalTable({ file, header, rows, sources = {}, pointe
               {`${fieldLabel(pointedField)} is in row ${markedRow}, column ${header[markedColumn - 1] || markedColumn}`}
             </p>
           )}
-          {!(pointedField !== null && markedRow) && hasNumbers && (
+          {!(pointedField !== null && markedRow) && canPoint && (
             <p className="quiet doc-whereabouts">Point at a field to see where it came from</p>
           )}
           {/* It scrolls by itself, so the keyboard has to be able to reach it. */}

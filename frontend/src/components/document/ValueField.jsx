@@ -1,7 +1,7 @@
 import { memo, useRef } from "react";
 
 import { fieldId, inputKind, showValue } from "../../lib/documentReview.js";
-import { fieldLabel } from "../../words.js";
+import { fieldLabel, formatDate } from "../../words.js";
 import Button from "../Button.jsx";
 import Problem from "./Problem.jsx";
 
@@ -21,7 +21,10 @@ export default memo(function ValueField({ field, read, typed, reasons, ticks, ha
   const label = fieldLabel(field);
   const isChanged = typed !== undefined && typed.trim() !== (read ?? "").trim();
   const mustFix = reasons?.some(({ may_accept }) => !may_accept);
-  const describedBy = [reasons && `${id}-problems`, isChanged && `${id}-read`, !hasSource && `${id}-source`];
+  const value = typed ?? read ?? "";
+  // A date box shows day and month in the order of the browser, so write the month out as well.
+  const writtenDate = inputKind(field) === "date" && value ? formatDate(value) : null;
+  const describedBy = [writtenDate && `${id}-written`, reasons && `${id}-problems`, isChanged && `${id}-read`, !hasSource && `${id}-source`];
 
   function undo() {
     onType(field, read ?? "");
@@ -41,14 +44,19 @@ export default memo(function ValueField({ field, read, typed, reasons, ticks, ha
         ref={input}
         id={id}
         {...INPUTS[inputKind(field)]}
-        value={typed ?? read ?? ""}
+        value={value}
         onChange={(event) => onType(field, event.target.value)}
         aria-invalid={mustFix || undefined}
         aria-describedby={describedBy.filter(Boolean).join(" ") || undefined}
       />
+      {writtenDate && (
+        <p className="quiet" id={`${id}-written`}>
+          {writtenDate}
+        </p>
+      )}
       {isChanged && (
         <div className="doc-read">
-          <span id={`${id}-read`}>{read ? `We read ${showValue(field, read)}` : "We could not read this one"}</span>
+          <span id={`${id}-read`}>{read ? `We read ${showValue(field, read)}` : "We read nothing here"}</span>
           <Button variant="text" onClick={undo} aria-label={`Undo ${label}`}>
             Undo
           </Button>
