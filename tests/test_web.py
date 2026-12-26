@@ -24,7 +24,14 @@ def test_the_page_is_served_for_every_address_that_is_not_a_file(built: Path) ->
     app = create_app(TEST_URL)
     web.add_page(app, built)
     with TestClient(app, base_url="http://localhost") as client:
-        for path in ("/", "/person", "/documents/9", "/%2e%2e/private.txt", "/..%2fprivate.txt"):
+        for path in (
+            "/",
+            "/person",
+            "/documents/9",
+            "/%2e%2e/private.txt",
+            "/..%2fprivate.txt",
+            "/%00",
+        ):
             assert client.get(path).text == "<p>the page</p>"
         assert client.get("/assets/app.js").text == "run()"
         assert client.get("/api/nothing").json() == {"error": "There is nothing here."}

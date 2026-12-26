@@ -8,6 +8,7 @@ from invoice_intake.model import Invoice, Line, Reason, amount_field, reason, sh
 from invoice_intake.values import number_key
 
 PRICE_TOLERANCE = Decimal("0.50")
+LONGEST_SHIPMENT = 100
 DAYS_OF_GRACE = timedelta(days=1)  # a carrier's clock can be a day ahead of ours
 
 
@@ -17,7 +18,6 @@ class Shipment:
     carrier_id: str
     agreed_price: Decimal
     currency: str
-    billed_by: int | None  # the invoice that already charged for it
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class Reference:
     carrier_bank: str | None
     carrier_known: bool
     shipments: dict[str, Shipment]  # by shipment_key
+    billed: frozenset[str] = frozenset()  # shipment_keys on any loaded invoice, ours or not
 
 
 def shipment_key(ref: str) -> str:
@@ -38,7 +39,14 @@ def bank_key(account: str | None) -> str:
     return "".join((account or "").split()).upper()
 
 
-def check(invoice: Invoice, ref: Reference, today: date, tolerance: Decimal) -> list[Reason]:
+def check(
+    invoice: Invoice,
+    ref: Reference,
+    today: date,
+    tolerance: Decimal,
+    sent_banks: tuple[str, ...] = (),
+) -> list[Reason]:
+    """`sent_banks` are the accounts in the file itself, whatever a person typed since."""
     reasons = _missing_fields(invoice) + _sums(invoice)
 
     if invoice.issued_on and invoice.issued_on > today + DAYS_OF_GRACE:
@@ -51,7 +59,7 @@ def check(invoice: Invoice, ref: Reference, today: date, tolerance: Decimal) -> 
     if not ref.carrier_known:
         message = "We do not know this carrier."
         return [*reasons, reason("carrier_unknown", message, "carrier_id")]
-    return reasons + _bank(invoice, ref) + _shipments(invoice, ref, tolerance)
+    return reasons + _bank(invoice, ref, sent_banks) + _shipments(invoice, ref, tolerance)
 
 
 def _missing_fields(invoice: Invoice) -> list[Reason]:
@@ -100,12 +108,15 @@ def _sums(invoice: Invoice) -> list[Reason]:
     return reasons
 
 
-def _bank(invoice: Invoice, ref: Reference) -> list[Reason]:
+def _bank(invoice: Invoice, ref: Reference, sent_banks: tuple[str, ...]) -> list[Reason]:
     """The message never repeats an account, because reasons are shown and stored."""
     on_invoice, on_file = bank_key(invoice.bank_account), bank_key(ref.carrier_bank)
     if not on_invoice or on_invoice == on_file:
-        return []
-    if on_file:
+        if all(bank_key(account) == on_file for account in sent_banks):
+            return []
+        # Typing over them must not be a quiet way past this check.
+        message = "The file came with bank details that are not the ones we have on file."
+    elif on_file:
         message = "The bank details are not the ones we have on file for this carrier."
     else:
         message = "The invoice has bank details, but we have none on file for this carrier."
@@ -119,40 +130,44 @@ def _shipments(invoice: Invoice, ref: Reference, tolerance: Decimal) -> list[Rea
         key = shipment_key(line.shipment_ref or "")
         if not key:
             continue
+        if len(key) > LONGEST_SHIPMENT:
+            message = f"The shipment number on line {n} is too long to be real."
+            reasons.append(reason("bad_value", message, shipment_field(n)))
+            continue
         shipment = ref.shipments.get(key)
         if shipment and shipment.carrier_id != invoice.carrier_id:
             message = f"Shipment {key} on line {n} does not belong to this carrier."
             reasons.append(reason("shipment_of_other_carrier", message, shipment_field(n)))
-            continue
-
         if shipment is None:
             message = f"We have no shipment {key}, which is on line {n}."
             reasons.append(reason("shipment_unknown", message, shipment_field(n)))
         if key in seen:
             message = f"Shipment {key} is on this invoice more than once, again on line {n}."
             reasons.append(reason("shipment_already_billed", message, shipment_field(n)))
-        elif shipment and shipment.billed_by is not None:
+        elif key in ref.billed:
             message = f"Shipment {key} on line {n} was already billed on another invoice."
             reasons.append(reason("shipment_already_billed", message, shipment_field(n)))
         seen.add(key)
 
         if shipment:
-            reasons += _price(n, line, invoice.currency, shipment, tolerance)
+            reasons += _price(n, line, invoice, shipment, tolerance)
     return reasons
 
 
 def _price(
-    n: int, line: Line, currency: str | None, shipment: Shipment, tolerance: Decimal
+    n: int, line: Line, invoice: Invoice, shipment: Shipment, tolerance: Decimal
 ) -> list[Reason]:
+    currency, is_own = invoice.currency, shipment.carrier_id == invoice.carrier_id
     if line.amount is None or not currency:
         return []
     difference = abs(line.amount - shipment.agreed_price)
     if currency == shipment.currency and difference <= tolerance:
         return []
-    message = (
-        f"Line {n} charges {_money(line.amount)} {currency}, but the agreed price "
-        f"is {_money(shipment.agreed_price)} {shipment.currency}."
-    )
+    message = f"Line {n} charges {_money(line.amount)} {currency}, "
+    if is_own:
+        message += f"but the agreed price is {_money(shipment.agreed_price)} {shipment.currency}."
+    else:  # what we agreed with another carrier is nobody else's business
+        message += "which is not what we agreed for this shipment."
     return [reason("price_differs", message, amount_field(n))]
 
 

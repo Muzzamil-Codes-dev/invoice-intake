@@ -67,7 +67,8 @@ def test_single_and_multi_invoice_files_are_mixed(generated: Path) -> None:
 
 def test_every_reason_code_is_planted_at_least_twice(generated: Path) -> None:
     planted = Counter(code for doc in documents(generated) for code in doc["codes"])
-    assert set(planted) == set(MAY_ACCEPT)
+    # bank_unread only appears once a person starts correcting, so no file arrives with it.
+    assert set(planted) == set(MAY_ACCEPT) - {"bank_unread"}
     assert {code for code, count in planted.items() if count < 2} == set()
 
 

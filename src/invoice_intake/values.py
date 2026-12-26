@@ -5,6 +5,7 @@ They never repeat the cell, because a wrong column could hold bank details.
 """
 
 import re
+import unicodedata
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -120,7 +121,13 @@ def _real_date(year: int, month: int, day: int) -> date | None:
 
 def number_key(number: str) -> str:
     """The form used to compare invoice numbers. Leading zeros count."""
-    return re.sub(r"[\s\-./]", "", number).upper()
+    # Every kind of dash and space counts as the plain one, because they look the same.
+    letters = unicodedata.normalize("NFKC", number)
+    return "".join(
+        letter
+        for letter in letters
+        if not (letter.isspace() or letter in "./\u2212" or unicodedata.category(letter) == "Pd")
+    ).upper()
 
 
 def parse_number(text: str) -> str:

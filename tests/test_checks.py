@@ -9,8 +9,8 @@ from invoice_intake.checks import PRICE_TOLERANCE, Reference, Shipment, check, s
 from invoice_intake.model import Invoice, Line, Reason
 
 TODAY = date(2026, 4, 10)
-S1 = Shipment("S1", "acme", Decimal("100.00"), "EUR", billed_by=None)
-S2 = Shipment("S2", "acme", Decimal("50.00"), "EUR", billed_by=None)
+S1 = Shipment("S1", "acme", Decimal("100.00"), "EUR")
+S2 = Shipment("S2", "acme", Decimal("50.00"), "EUR")
 ON_FILE = Reference("NL01 BANK 0001", True, {"S1": S1, "S2": S2})
 CLEAN = Invoice(
     carrier_id="acme",
@@ -123,16 +123,17 @@ def test_shipments_are_found_whatever_the_case_or_outer_spaces() -> None:
     assert codes(one_line("100.00", ref=" s1 ")) == []
 
 
-def test_a_shipment_of_another_carrier_gives_one_reason_and_no_details() -> None:
-    other = Shipment("S1", "rival", Decimal("77.77"), "USD", billed_by=5)
-    [found] = run(one_line("100.00"), with_shipment(other))
-    assert found.code == "shipment_of_other_carrier"
-    assert "rival" not in found.message
-    assert "77.77" not in found.message
+def test_a_shipment_of_another_carrier_keeps_what_we_agreed_to_itself() -> None:
+    other = Shipment("S1", "rival", Decimal("77.77"), "USD")
+    whose, price = run(one_line("100.00"), with_shipment(other))
+    assert (whose.code, price.code) == ("shipment_of_other_carrier", "price_differs")
+    for found in (whose, price):
+        assert "rival" not in found.message
+        assert "77.77" not in found.message
 
 
 def test_a_shipment_that_was_billed_before() -> None:
-    [found] = run(one_line("100.00"), with_shipment(replace(S1, billed_by=5)))
+    [found] = run(one_line("100.00"), replace(ON_FILE, billed=frozenset({"S1"})))
     assert (found.code, found.field) == ("shipment_already_billed", "line 1 shipment")
 
 

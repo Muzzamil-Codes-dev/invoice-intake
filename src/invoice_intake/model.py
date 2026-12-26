@@ -23,6 +23,7 @@ MAY_ACCEPT = {
     "shipment_already_billed": True,
     "price_differs": True,
     "bank_changed": True,
+    "bank_unread": True,
     "credit_note": True,
     "same_number_different_content": True,
     "unreadable_file": False,
@@ -74,6 +75,9 @@ class Reading:
     problems: tuple[Reason, ...]  # found while reading
     rows: tuple[SourceRow, ...] = ()
     sources: dict[str, tuple[int, int]] = field(default_factory=dict)  # field to row and column
+    # Kept apart from the invoice, so that correcting the invoice cannot hide them.
+    sent_banks: tuple[str, ...] = ()  # every account that the rows name
+    bank_unread: bool = False  # a row whose columns shifted may name another
 
 
 @dataclass(frozen=True)

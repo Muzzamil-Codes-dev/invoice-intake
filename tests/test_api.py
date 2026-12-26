@@ -49,12 +49,10 @@ def send_stopped(client: TestClient) -> int:
 
 
 def test_carriers(client: TestClient) -> None:
-    assert client.get("/api/carriers").json() == {
-        "carriers": [
-            {"id": "acme", "name": "Acme", "has_layout": True},
-            {"id": "new", "name": "New", "has_layout": False},
-        ]
-    }
+    acme, new = client.get("/api/carriers").json()["carriers"]
+    assert (acme["id"], acme["name"]) == ("acme", "Acme")
+    assert len(acme["layout_id"]) == 32
+    assert new == {"id": "new", "name": "New", "layout_id": None}
 
 
 def test_sending_a_file(client: TestClient) -> None:
@@ -131,6 +129,9 @@ def test_a_new_layout(client: TestClient) -> None:
     assert preview["documents"][0]["values"]["number"] == "INV-1"
     assert preview["documents"][0]["problems"] == []
     body = {"attempt": 1, "carrier_id": "new", "map": chosen}
+    unsaid = client.post(f"/api/files/{file_id}/read-again", json=body)
+    assert (unsaid.status_code, "bank details" in unsaid.json()["error"]) == (422, True)
+    body |= {"replaces": None, "no_bank_details": True}
     again = client.post(f"/api/files/{file_id}/read-again", json=body)
     assert again.json()["documents"][0]["outcome"] == "loaded"
     assert client.post(f"/api/files/{file_id}/read-again", json=body).status_code == 409
@@ -238,3 +239,20 @@ def test_no_database(ready: Connection) -> None:
         response = client.get("/api/carriers")
     assert response.status_code == 503
     assert "Postgres" in response.json()["error"]
+
+
+def test_a_body_that_is_too_large_is_refused_before_it_is_read(client: TestClient) -> None:
+    document_id = send_stopped(client)
+    big = b'{"corrections": {"number": "' + b"1" * LARGEST_FILE + b'"}}'
+    assert client.post(f"/api/documents/{document_id}/check", content=big).status_code == 413
+
+
+def test_a_host_name_that_is_no_address(client: TestClient) -> None:
+    assert client.get("/api/carriers", headers={"host": "["}).status_code == 403
+
+
+def test_the_page_cannot_be_framed_or_run_strange_scripts(client: TestClient) -> None:
+    headers = client.get("/api/carriers").headers
+    assert headers["X-Frame-Options"] == "DENY"
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert "default-src 'self'" in headers["Content-Security-Policy"]

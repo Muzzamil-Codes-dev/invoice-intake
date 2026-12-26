@@ -1,0 +1,119 @@
+/* Needs a person: the list of invoices waiting for a decision. */
+.waiting-groups {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.waiting-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.waiting-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.waiting-count {
+  padding: 0.2rem 0.75rem;
+  border-radius: 99rem;
+  background: var(--needs-person-soft);
+  color: var(--needs-person);
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.waiting-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+/* A card on a phone: the name on top, then the total and the wait. */
+.waiting-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  overflow-wrap: anywhere;
+  transition: background var(--quick);
+}
+
+.waiting-row:hover {
+  background: var(--surface-soft);
+}
+
+.waiting-name {
+  grid-column: 1 / -1;
+  padding-right: 2rem;
+}
+
+.waiting-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-small);
+  font-weight: 650;
+}
+
+/* Stretches the link over the whole row. */
+.waiting-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.waiting-total {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting-time {
+  font-size: var(--text-small);
+  text-align: right;
+}
+
+.waiting-row > .icon {
+  position: absolute;
+  top: 1.5rem;
+  right: 1rem;
+  color: var(--primary);
+}
+
+.waiting-others {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .waiting-row {
+    grid-template-columns: minmax(0, 1fr) 10rem 11rem auto;
+  }
+
+  .waiting-name {
+    grid-column: auto;
+    padding-right: 0;
+  }
+
+  .waiting-total {
+    text-align: right;
+  }
+
+  .waiting-row > .icon {
+    position: static;
+  }
+}
+
+@media (forced-colors: active) {
+  .waiting-count {
+    border: 1px solid;
+  }
+}

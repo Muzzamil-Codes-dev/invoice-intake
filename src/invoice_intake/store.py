@@ -90,6 +90,8 @@ class SavedDecision:
     decided_at: datetime
 
 
+LAYOUT_ID = "md5(concat_ws('|', columns, date_order, decimal_mark, delimiter, encoding))"
+
 DOCUMENTS = """
     SELECT documents.id, file_id, files.name, received_at, documents.attempt, position, outcome,
            files.carrier_id, carriers.name, reasons, was_read,
@@ -168,19 +170,24 @@ class Store:
         carrier = self.conn.execute(
             "SELECT bank_account FROM carriers WHERE id = %s", (carrier_id,)
         ).fetchone()
+        keys = [shipment_key(ref) for ref in shipment_refs]
         rows = self.conn.execute(
-            """SELECT ref, carrier_id, agreed_price, currency,
-                      (SELECT min(invoices.id)
-                       FROM invoice_lines JOIN invoices ON invoices.id = invoice_id
-                       WHERE shipment_key = ref AND replaced_by IS NULL
-                         AND invoices.id IS DISTINCT FROM %s)
-               FROM shipments WHERE ref = ANY(%s)""",
-            (ignoring, [shipment_key(ref) for ref in shipment_refs]),
+            "SELECT ref, carrier_id, agreed_price, currency FROM shipments WHERE ref = ANY(%s)",
+            (keys,),
+        )
+        # Asked of the invoices, not the shipments, because an unknown shipment can be accepted.
+        billed = self.conn.execute(
+            """SELECT DISTINCT shipment_key
+               FROM invoice_lines JOIN invoices ON invoices.id = invoice_id
+               WHERE shipment_key = ANY(%s) AND replaced_by IS NULL
+                 AND invoices.id IS DISTINCT FROM %s""",
+            (keys, ignoring),
         )
         return Reference(
             carrier_bank=carrier[0] if carrier else None,
             carrier_known=carrier is not None,
             shipments={row[0]: Shipment(*row) for row in rows},
+            billed=frozenset(key for (key,) in billed),
         )
 
     def find_invoice(self, carrier_id: str, number: str) -> Earlier | None:
@@ -218,10 +225,32 @@ class Store:
             bank_account=bank_account,
         )
 
-    def carriers(self) -> list[tuple[str, str, bool]]:
-        """Id, name, and whether a layout is saved."""
+    def loaded_before(self, file_id: int, position: int, invoice: Invoice) -> int | None:
+        """The invoice this very document became when the same file came in earlier."""
+        row = self.conn.execute(
+            """SELECT invoice_id
+               FROM files AS this
+                    JOIN files AS other USING (fingerprint, carrier_id)
+                    JOIN documents ON documents.file_id = other.id
+                                  AND documents.attempt = other.attempt
+               WHERE this.id = %s AND other.id <> this.id AND position = %s
+                 AND outcome = 'loaded' AND was_read = %s
+               ORDER BY invoice_id DESC LIMIT 1""",
+            (file_id, position, Jsonb(as_json(invoice))),
+        ).fetchone()
+        return row[0] if row else None
+
+    def layout_id(self, carrier_id: str) -> str | None:
+        """Changes whenever the carrier's saved layout does."""
+        row = self.conn.execute(
+            f"SELECT {LAYOUT_ID} FROM column_maps WHERE carrier_id = %s", (carrier_id,)
+        ).fetchone()
+        return row[0] if row else None
+
+    def carriers(self) -> list[tuple[str, str, str | None]]:
+        """Id, name, and the id of the saved layout if there is one."""
         rows = self.conn.execute(
-            """SELECT id, name, column_maps.carrier_id IS NOT NULL
+            f"""SELECT id, name, CASE WHEN column_maps.carrier_id IS NOT NULL THEN {LAYOUT_ID} END
                FROM carriers LEFT JOIN column_maps ON column_maps.carrier_id = id
                ORDER BY name"""
         )

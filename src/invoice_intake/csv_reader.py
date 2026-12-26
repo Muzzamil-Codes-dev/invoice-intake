@@ -237,7 +237,17 @@ def _reading(
         total=shared("total", money),
         bank_account=shared("bank_account", str),
     )
-    return Reading(invoice, tuple(problems), tuple(group), _sources(group, rows, positions))
+    return Reading(
+        invoice=invoice,
+        problems=tuple(problems),
+        rows=tuple(group),
+        sources=_sources(group, rows, positions),
+        sent_banks=tuple(
+            dict.fromkeys(row["bank_account"] for row in rows if row.get("bank_account"))
+        ),
+        bank_unread="bank_account" in positions
+        and any(problem.field == COLUMNS_SHIFTED for problem in problems),
+    )
 
 
 def _sources(

@@ -1,0 +1,373 @@
+/* One document: the original, its fields, and the layout of a new file. */
+
+.doc-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+}
+
+.doc-work,
+.doc-values {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .doc-desk {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* The original stays beside the field someone is on, however long the invoice. */
+  .doc-original {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* The original */
+
+.doc-original {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.doc-original-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.doc-download {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.doc-rows,
+.doc-differences {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+}
+
+.doc-rows {
+  position: relative;
+  max-height: 16rem;
+}
+
+@media (min-width: 900px) {
+  .doc-rows {
+    max-height: max(12rem, calc(100dvh - var(--doc-bar-height, 6rem) - 9rem));
+  }
+}
+
+.doc-rows table,
+.doc-differences table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.doc-rows table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.doc-differences {
+  max-height: 40rem;
+}
+
+.doc-differences table {
+  width: 100%;
+}
+
+.doc-rows th,
+.doc-rows td,
+.doc-differences th,
+.doc-differences td {
+  max-width: 18rem;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc-differences th {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.doc-rows td {
+  min-width: 5rem;
+}
+
+.doc-rows thead th,
+.doc-differences thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-soft);
+  font-weight: 650;
+}
+
+.doc-rows tbody th {
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-rows tr > th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface-soft);
+}
+
+/* The corner lies over both the header and the row numbers. */
+.doc-rows thead th:first-child {
+  z-index: 2;
+}
+
+/* A thick edge and bold text as well as the colour. */
+.doc-rows td[aria-current] {
+  outline: 3px solid var(--mark-ink);
+  outline-offset: -3px;
+  background: var(--mark);
+  color: var(--mark-ink);
+  font-weight: 700;
+}
+
+/* The fields */
+
+.doc-summary,
+.doc-earlier,
+.doc-choices,
+.doc-decisions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+}
+
+.doc-fields,
+.doc-line,
+.doc-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: 1.1rem 1.25rem;
+}
+
+.doc-lines,
+.doc-preview ol,
+.doc-results {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* The browser skips drawing lines that are far away, which keeps 300 of them quick. */
+.doc-line {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  padding: 1rem 1.25rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 8rem;
+}
+
+.doc-field {
+  align-content: start;
+}
+
+.doc-work input[type="date"] {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 1rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+}
+
+.doc-work input[aria-invalid="true"] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+
+.doc-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.doc-tick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.doc-tick input {
+  flex: none;
+}
+
+.doc-unsure {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--needs-person);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.field[data-unsure] select {
+  border-color: var(--needs-person);
+  border-width: 2px;
+}
+
+.doc-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+}
+
+.doc-pairs dt {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.doc-pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+/* A preview, a decision, a result */
+
+.doc-preview {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.doc-previewed {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+}
+
+.doc-outcome {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.doc-outcome .notice {
+  width: 100%;
+}
+
+.doc-next {
+  max-width: 100%;
+}
+
+.doc-decision {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.doc-decision + .doc-decision {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.doc-decision h4 {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-small);
+}
+
+.doc-changes {
+  display: grid;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.doc-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc-results {
+  margin-bottom: 1.5rem;
+}
+
+.doc-results .card {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+/* The buttons, always in reach */
+
+.doc-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem calc(-1 * var(--gutter)) 0;
+  padding: 0.75rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1.5px solid var(--line);
+  background: var(--bg);
+}
+
+.doc-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.doc-needs {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.1rem;
+  min-height: 2.75rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+/* The browser keeps this much free below when it scrolls to the field in focus. */
+html:has(.doc-bar) {
+  scroll-padding-bottom: calc(var(--doc-bar-height, 11rem) + 1rem);
+}
+
+/* On a very low window, such as at 400% zoom, the bar would hide the page itself. */
+@media (max-height: 20rem) {
+  .doc-bar {
+    position: static;
+  }
+}
+
+@media (forced-colors: active) {
+  .doc-rows td[aria-current] {
+    outline-color: Highlight;
+  }
+}

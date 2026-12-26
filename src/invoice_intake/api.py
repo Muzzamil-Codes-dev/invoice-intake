@@ -89,6 +89,8 @@ class ReadAgainBody(Body):
     attempt: int
     carrier_id: Text
     map: MapBody | None
+    replaces: Text | None = None
+    no_bank_details: bool = False
 
 
 class TooBig(Exception):
@@ -112,8 +114,8 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
     def carriers(conn: Conn) -> Json:
         return {
             "carriers": [
-                {"id": carrier_id, "name": name, "has_layout": has_layout}
-                for carrier_id, name, has_layout in Store(conn).carriers()
+                {"id": carrier_id, "name": name, "layout_id": layout_id}
+                for carrier_id, name, layout_id in Store(conn).carriers()
             ]
         }
 
@@ -157,6 +159,7 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
             "values": checked.values,
             "reasons": _reasons(checked.reasons),
             "duplicate": checked.duplicate,
+            "earlier": asdict(checked.earlier) if checked.earlier else None,
         }
 
     @app.post("/api/documents/{document_id}/load")
@@ -166,7 +169,11 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
             conn, document_id, body.corrections, accepted, body.note, _today(), tolerance
         )
         if not result.saved:
-            return {"saved": False, "reasons": _reasons(result.reasons)}
+            return {
+                "saved": False,
+                "reasons": _reasons(result.reasons),
+                "earlier": asdict(result.earlier) if result.earlier else None,
+            }
         detail = review.look(conn, document_id, _today(), tolerance)
         return {"saved": True, "document": _detail(detail)}
 
@@ -192,7 +199,15 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
     def read_again(conn: Conn, file_id: Id, body: ReadAgainBody) -> Json:
         column_map = body.map.column_map() if body.map else None
         result = review.read_again(
-            conn, file_id, body.attempt, body.carrier_id, column_map, _today(), tolerance
+            conn,
+            file_id,
+            body.attempt,
+            body.carrier_id,
+            column_map,
+            _today(),
+            tolerance,
+            replaces=body.replaces,
+            no_bank_details=body.no_bank_details,
         )
         return _file_result(conn, result)
 
@@ -346,10 +361,13 @@ def _add_safety(app: FastAPI) -> None:
         host = request.headers.get("host", "")
         origin = request.headers.get("origin")
         writes = request.method not in ("GET", "HEAD")
-        if urlsplit(f"//{host}").hostname not in OWN_HOSTS or (
-            writes and origin is not None and urlsplit(origin).netloc != host
+        if _host_name(host) not in OWN_HOSTS or (
+            writes and origin is not None and origin.partition("://")[2] != host
         ):
             return _error(403, "This only works from its own page on this computer.")
+        size = request.headers.get("content-length", "0")
+        if not size.isdecimal() or int(size) > LARGEST_FILE:
+            return _error(413, "This is over 5 MB, which is more than we accept.")
         response = await answer(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -358,6 +376,13 @@ def _add_safety(app: FastAPI) -> None:
             "style-src 'self' 'unsafe-inline'"
         )
         return response
+
+
+def _host_name(host: str) -> str | None:
+    try:
+        return urlsplit(f"//{host}").hostname
+    except ValueError:  # not an address at all
+        return None
 
 
 def _add_errors(app: FastAPI) -> None:
