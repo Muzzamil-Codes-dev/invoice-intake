@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections.abc import Iterable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 from importlib.resources import files
 from typing import Any
@@ -37,7 +37,7 @@ def create_database(url: str) -> None:
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(str(name))))
 
 
-def migrate(conn: Connection) -> None:
+def migrate(conn: Connection, up_to: str | None = None) -> None:
     """Run each numbered SQL file once, in order."""
     scripts = sorted(
         (item for item in files("invoice_intake").joinpath("migrations").iterdir()),
@@ -48,9 +48,20 @@ def migrate(conn: Connection) -> None:
         conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)")
         done = {name for (name,) in conn.execute("SELECT name FROM schema_migrations")}
         for script in scripts:
-            if script.name.endswith(".sql") and script.name not in done:
+            wanted = script.name.endswith(".sql") and (up_to is None or script.name <= up_to)
+            if wanted and script.name not in done:
                 conn.execute(script.read_bytes())
                 conn.execute("INSERT INTO schema_migrations VALUES (%s)", (script.name,))
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    id: int
+    name: str
+    carrier_id: str
+    column_map: ColumnMap | None  # the one it was read with
+    attempt: int
+    content: bytes
 
 
 class Store:
@@ -168,10 +179,21 @@ class Store:
             bank_account=bank_account,
         )
 
+    def file(self, file_id: int) -> StoredFile:
+        row = self.conn.execute(
+            """SELECT id, name, carrier_id, column_map, attempt, content
+               FROM files JOIN originals USING (fingerprint) WHERE id = %s""",
+            (file_id,),
+        ).fetchone()
+        if row is None:
+            raise LookupError("There is no such file.")
+        column_map = ColumnMap(**row[3]) if row[3] else None
+        return StoredFile(row[0], row[1], row[2], column_map, row[4], row[5])
+
     def invoice_from(self, file_id: int, position: int) -> Invoice | None:
         """The invoice one document became, if it was loaded."""
         row = self.conn.execute(
-            """SELECT invoice_id FROM documents
+            """SELECT invoice_id FROM current_documents
                WHERE file_id = %s AND position = %s AND invoice_id IS NOT NULL""",
             (file_id, position),
         ).fetchone()
@@ -182,29 +204,33 @@ class Store:
 
     def outcome_counts(self) -> list[tuple[str, int]]:
         rows = self.conn.execute(
-            "SELECT outcome, count(*) FROM documents GROUP BY outcome ORDER BY count(*) DESC, 1"
+            """SELECT outcome, count(*) FROM current_documents
+               GROUP BY outcome ORDER BY count(*) DESC, 1"""
         )
         return [(outcome, count) for outcome, count in rows]
 
     def reason_counts(self) -> list[tuple[str, int]]:
         rows = self.conn.execute(
             """SELECT reason ->> 'code', count(*)
-               FROM documents, jsonb_array_elements(reasons) AS reason
+               FROM current_documents, jsonb_array_elements(reasons) AS reason
                GROUP BY 1 ORDER BY count(*) DESC, 1"""
         )
         return [(code, count) for code, count in rows]
 
     # Writing
 
-    def save_file(self, data: bytes, name: str, carrier_id: str) -> int:
+    def save_file(
+        self, data: bytes, name: str, carrier_id: str, column_map: ColumnMap | None
+    ) -> int:
         name = name.encode("utf-8", "replace").decode()  # file names need not be real text
         fingerprint = hashlib.sha256(data).hexdigest()
         self.conn.execute(
             "INSERT INTO originals VALUES (%s, %s) ON CONFLICT DO NOTHING", (fingerprint, data)
         )
         return self._one_number(
-            "INSERT INTO files (name, carrier_id, fingerprint) VALUES (%s, %s, %s) RETURNING id",
-            (name, carrier_id, fingerprint),
+            """INSERT INTO files (name, carrier_id, fingerprint, column_map)
+               VALUES (%s, %s, %s, %s) RETURNING id""",
+            (name, carrier_id, fingerprint, _map_json(column_map)),
         )
 
     def save_invoice(self, invoice: Invoice) -> int:
@@ -257,6 +283,10 @@ class Store:
         row = self.conn.execute(query, values).fetchone()
         assert row is not None  # every query sent here gives exactly one row
         return int(row[0])
+
+
+def _map_json(column_map: ColumnMap | None) -> Jsonb | None:
+    return Jsonb(asdict(column_map)) if column_map else None
 
 
 def _dump_exactly(value: Any) -> str:

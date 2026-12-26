@@ -1,6 +1,6 @@
 """The shapes every other module passes around."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -63,9 +63,17 @@ class Reason:
 
 
 @dataclass(frozen=True)
+class SourceRow:
+    number: int  # as a spreadsheet shows it, so the header is row 1
+    cells: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Reading:
     invoice: Invoice
     problems: tuple[Reason, ...]  # found while reading
+    rows: tuple[SourceRow, ...] = ()
+    sources: dict[str, tuple[int, int]] = field(default_factory=dict)  # field to row and column
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,14 @@ def reason(code: str, message: str, field: str | None = None) -> Reason:
 
 def amount_field(line_number: int) -> str:
     return f"line {line_number} amount"
+
+
+def shipment_field(line_number: int) -> str:
+    return f"line {line_number} shipment"
+
+
+def description_field(line_number: int) -> str:
+    return f"line {line_number} description"
 
 
 def nothing_read(carrier_id: str, problem: Reason) -> Reading:

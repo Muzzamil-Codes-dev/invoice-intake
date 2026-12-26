@@ -299,10 +299,12 @@ def test_a_database_error_in_one_file_does_not_stop_the_next(
 ) -> None:
     real_save = Store.save_file
 
-    def fail_on_first(self: Store, data: bytes, name: str, carrier_id: str) -> int:
+    def fail_on_first(
+        self: Store, data: bytes, name: str, carrier_id: str, column_map: ColumnMap | None
+    ) -> int:
         if name == "a.csv":
             raise psycopg.errors.ProgramLimitExceeded("the contents of the file")
-        return real_save(self, data, name, carrier_id)
+        return real_save(self, data, name, carrier_id, column_map)
 
     monkeypatch.setattr(Store, "save_file", fail_on_first)
     first = write(tmp_path, "a.csv", HEADER + row("INV-1", "A1", "01/06/2025"))

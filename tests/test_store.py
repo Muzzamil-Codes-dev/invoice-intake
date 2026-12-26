@@ -6,6 +6,7 @@ import pytest
 
 from evaluation.scratch_db import open_empty
 from invoice_intake.csv_reader import ColumnMap
+from invoice_intake.intake import load_file
 from invoice_intake.model import Invoice, Line
 from invoice_intake.store import Connection, Store, migrate
 
@@ -95,8 +96,8 @@ def test_column_map_comes_back_the_same(store: Store) -> None:
 def test_an_original_is_kept_once_and_each_arrival_is_recorded(
     store: Store, conn: Connection
 ) -> None:
-    assert store.save_file(b"\x00\xff", "a.csv", "acme") != store.save_file(
-        b"\x00\xff", "b.csv", "nobody"
+    assert store.save_file(b"\x00\xff", "a.csv", "acme", None) != store.save_file(
+        b"\x00\xff", "b.csv", "nobody", None
     )
     assert conn.execute("SELECT content FROM originals").fetchall() == [(b"\x00\xff",)]
 
@@ -107,4 +108,35 @@ def test_the_wiping_helper_refuses_any_other_database() -> None:
 
 
 def test_a_file_name_that_is_not_real_text_is_still_recorded(store: Store) -> None:
-    assert store.save_file(b"x", "\udcff.csv", "acme") > 0
+    assert store.save_file(b"x", "\udcff.csv", "acme", None) > 0
+
+
+def test_a_database_from_plan_1_keeps_its_rows(conn: Connection) -> None:
+    conn.execute("DROP SCHEMA public CASCADE")
+    conn.execute("CREATE SCHEMA public")
+    migrate(conn, up_to="001_start.sql")
+    store = Store(conn)
+    store.save_carrier("acme", "Acme", None, COLUMN_MAP)
+    conn.execute("INSERT INTO originals VALUES ('f', 'x')")
+    conn.execute(
+        "INSERT INTO files (name, carrier_id, fingerprint) "
+        " VALUES ('a', 'acme', 'f'), ('b', '?', 'f')"
+    )
+    conn.execute(
+        """INSERT INTO documents (file_id, position, outcome, reasons, was_read)
+           VALUES (1, 1, 'rejected', '[]', '{}'), (2, 1, 'needs_person', '[]', '{}')"""
+    )
+    migrate(conn)
+    assert store.outcome_counts() == [("needs_person", 1), ("rejected", 1)]
+    assert store.file(1).column_map == COLUMN_MAP
+    assert store.file(2).column_map is None
+
+
+def test_a_file_remembers_the_map_it_was_read_with(store: Store, conn: Connection) -> None:
+    file_id = load_file(conn, b"nothing", "a.csv", "acme", date(2026, 6, 15)).file_id
+    store.save_carrier("acme", "Acme", None, ColumnMap({}, None, ".", ",", "utf-8"))
+    file = store.file(file_id)
+    assert file.column_map == COLUMN_MAP
+    assert (file.name, file.carrier_id, file.attempt, file.content) == (
+        "a.csv", "acme", 1, b"nothing",
+    )  # fmt: skip

@@ -12,9 +12,12 @@ from invoice_intake.model import (
     Line,
     Reading,
     Reason,
+    SourceRow,
     amount_field,
+    description_field,
     nothing_read,
     reason,
+    shipment_field,
 )
 from invoice_intake.values import (
     BadValue,
@@ -64,7 +67,7 @@ def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
     rows = _rows(_text(data, map.encoding), map.delimiter)
     if len(rows) < 2:
         raise Unreadable("empty_file", "The file has no invoice rows in it.")
-    header = [name.strip().casefold() for name in rows[0]]
+    header = [name.strip().casefold() for name in rows[0].cells]
 
     for column in map.columns.values():
         found = header.count(column.casefold())
@@ -78,6 +81,12 @@ def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
         _reading(group, header, positions, carrier_id, map)
         for group in _groups(rows[1:], positions)
     ]
+
+
+def read_header(data: bytes, map: ColumnMap) -> list[str]:
+    """The column names as the carrier wrote them."""
+    rows = _rows(_text(data, map.encoding), map.delimiter)
+    return [name.strip() for name in rows[0].cells] if rows else []
 
 
 def _is_utf8_by_surprise(data: bytes, encoding: str) -> bool:
@@ -103,8 +112,8 @@ def _text(data: bytes, encoding: str) -> str:
     return text
 
 
-def _rows(text: str, delimiter: str) -> list[list[str]]:
-    """Every row with something in it."""
+def _rows(text: str, delimiter: str) -> list[SourceRow]:
+    """Every row with something in it, still numbered as in the file."""
     try:
         rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True))
     except csv.Error as error:
@@ -114,15 +123,19 @@ def _rows(text: str, delimiter: str) -> list[list[str]]:
         # Two stray quotes can turn all the invoices between them into one long cell.
         message = "A cell runs over several lines, which usually means a stray quote mark."
         raise Unreadable("unreadable_file", message)
-    return [row for row in rows if any(cell.strip() for cell in row)]
+    return [
+        SourceRow(number, tuple(row))
+        for number, row in enumerate(rows, start=1)
+        if any(cell.strip() for cell in row)
+    ]
 
 
-def _groups(rows: list[list[str]], positions: dict[str, int]) -> list[list[list[str]]]:
+def _groups(rows: list[SourceRow], positions: dict[str, int]) -> list[list[SourceRow]]:
     """Rows with the same invoice number, in file order. A row without one stands alone."""
-    groups: list[list[list[str]]] = []
-    by_number: dict[str, list[list[str]]] = {}
+    groups: list[list[SourceRow]] = []
+    by_number: dict[str, list[SourceRow]] = {}
     for row in rows:
-        key = number_key(_cell(row, positions.get("number")))
+        key = number_key(_cell(row.cells, positions.get("number")))
         if key in by_number:
             by_number[key].append(row)
             continue
@@ -133,12 +146,12 @@ def _groups(rows: list[list[str]], positions: dict[str, int]) -> list[list[list[
     return groups
 
 
-def _cell(row: list[str], position: int | None) -> str:
+def _cell(row: tuple[str, ...], position: int | None) -> str:
     return row[position].strip() if position is not None and position < len(row) else ""
 
 
 def _reading(
-    group: list[list[str]],
+    group: list[SourceRow],
     header: list[str],
     positions: dict[str, int],
     carrier_id: str,
@@ -146,7 +159,8 @@ def _reading(
 ) -> Reading:
     problems: list[Reason] = []
     rows: list[Row] = []
-    for line_number, row in enumerate(group, start=1):
+    for line_number, source_row in enumerate(group, start=1):
+        row = source_row.cells
         too_many = any(cell.strip() for cell in row[len(header) :])
         if too_many or len(row) < len(header):
             # A missing or extra comma moved the values into the wrong columns. Trust none.
@@ -216,7 +230,35 @@ def _reading(
         total=shared("total", money),
         bank_account=shared("bank_account", str),
     )
-    return Reading(invoice, tuple(problems))
+    return Reading(invoice, tuple(problems), tuple(group), _sources(group, rows, positions))
+
+
+def _sources(
+    group: list[SourceRow], rows: list[Row], positions: dict[str, int]
+) -> dict[str, tuple[int, int]]:
+    """Where to look for each field. Columns are counted from 1."""
+    sources: dict[str, tuple[int, int]] = {}
+    for field in LABELS:
+        places = [
+            (bool(row[field]), source_row.number)
+            for source_row, row in zip(group, rows, strict=True)
+            if field in row and field in positions
+        ]
+        if places:
+            # The first row that has a value, or the first blank one if none does.
+            row_number = next((number for filled, number in places if filled), places[0][1])
+            sources[field] = (row_number, positions[field] + 1)
+
+    for line_number, (source_row, row) in enumerate(zip(group, rows, strict=True), start=1):
+        names = {
+            "shipment_ref": shipment_field(line_number),
+            "description": description_field(line_number),
+            "amount": amount_field(line_number),
+        }
+        for field, name in names.items():
+            if field in row:
+                sources[name] = (source_row.number, positions[field] + 1)
+    return sources
 
 
 def _currency(text: str) -> str:

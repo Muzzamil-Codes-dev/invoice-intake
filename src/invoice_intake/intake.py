@@ -7,7 +7,7 @@ from decimal import Decimal
 from psycopg.pq import TransactionStatus
 
 from invoice_intake.checks import PRICE_TOLERANCE, check
-from invoice_intake.csv_reader import Unreadable, read_csv
+from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
 from invoice_intake.decide import decide
 from invoice_intake.model import Decision, Reading, nothing_read, reason
 from invoice_intake.store import Connection, Store
@@ -35,8 +35,9 @@ def load_file(
     with conn.transaction():
         store = Store(conn)
         carrier_known = store.lock_carrier(carrier_id)
-        file_id = store.save_file(data, name, carrier_id)
-        readings = _read(store, data, carrier_id, carrier_known)
+        column_map = store.column_map(carrier_id)
+        file_id = store.save_file(data, name, carrier_id, column_map)
+        readings = read(data, carrier_id, carrier_known, column_map)
 
         decisions = []
         for position, reading in enumerate(readings, start=1):
@@ -48,11 +49,13 @@ def load_file(
     return FileResult(file_id, decisions, [reading.invoice.number for reading in readings])
 
 
-def _read(store: Store, data: bytes, carrier_id: str, carrier_known: bool) -> list[Reading]:
+def read(
+    data: bytes, carrier_id: str, carrier_known: bool, column_map: ColumnMap | None
+) -> list[Reading]:
+    """Every document in the file. A file that cannot be read is one document with the reason."""
     if not carrier_known:
         message = f'"{carrier_id}" is not a carrier we know.'
         return [nothing_read(carrier_id, reason("carrier_unknown", message, "carrier"))]
-    column_map = store.column_map(carrier_id)
     if column_map is None:
         message = "Nobody has set up how to read this carrier's files yet."
         return [nothing_read(carrier_id, reason("no_column_map", message))]
