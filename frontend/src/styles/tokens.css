@@ -1,0 +1,70 @@
+/* A tidy desk in the afternoon: blush paper, plum ink, a honey-coloured tray.
+   light-dark() keeps both values of each colour side by side. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#fbf5f6, #1d161f);
+  --surface: light-dark(#ffffff, #2a212d);
+  --surface-soft: light-dark(#f5eaef, #382c3b);
+  --ink: light-dark(#33233a, #f7eef4);
+  --ink-soft: light-dark(#65546b, #c9b8c8);
+  --line: light-dark(#e6d8e0, #4a3b4d);
+  --field-line: light-dark(#8d7a92, #97849a);
+
+  --primary: light-dark(#7a3b69, #ecb5d6);
+  --primary-strong: light-dark(#5f2b51, #f8d3e8);
+  --on-primary: light-dark(#ffffff, #3a1530);
+
+  --honey: light-dark(#f4c565, #dba847);
+  --honey-soft: light-dark(#fdeecb, #3f321d);
+  --paper: light-dark(#ffffff, #f3e8ee);
+  --paper-line: light-dark(#cbb3c4, #a78aa0);
+
+  --danger: light-dark(#9c2f43, #ffb0b9);
+  --danger-strong: light-dark(#7d2133, #ffcdd3);
+  --on-danger: light-dark(#ffffff, #42101b);
+  --danger-soft: light-dark(#fde6e8, #4b2730);
+
+  /* Outcomes. Each has an icon and a word as well, never the colour alone. */
+  --loaded: light-dark(#1f6548, #9cdcb9);
+  --loaded-soft: light-dark(#e0f2e7, #21402f);
+  --needs-person: light-dark(#764800, #f7d184);
+  --needs-person-soft: light-dark(#fff0cd, #46361a);
+  --duplicate: light-dark(#345a87, #b1ccf1);
+  --duplicate-soft: light-dark(#e4edf8, #283850);
+  --rejected: var(--danger);
+  --rejected-soft: var(--danger-soft);
+
+  /* The words or cell something points at. */
+  --mark: light-dark(#ffdf94, #f7cf78);
+  --mark-ink: #33233a;
+
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Figtree Variable", system-ui, sans-serif;
+
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --text-h3: 1.1875rem;
+  --text-h2: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
+  --text-h1: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+
+  --radius-card: 1.5rem;
+  --radius-field: 0.875rem;
+  --radius-small: 0.625rem;
+  --page: 72rem;
+  --gutter: clamp(1.125rem, 4vw, 2.5rem);
+  --shadow: 0 1px 2px light-dark(rgb(80 40 70 / 0.08), rgb(0 0 0 / 0.3)),
+    0 1rem 2.25rem -1.25rem light-dark(rgb(80 40 70 / 0.28), rgb(0 0 0 / 0.6));
+
+  --quick: 160ms ease-out;
+  --settle: 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
