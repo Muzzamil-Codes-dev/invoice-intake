@@ -1,6 +1,6 @@
 # Invoice intake: design
 
-Status: approved 25 December 2026. Steps 1 and 2 are built, see [plan-1-csv.md](plan-1-csv.md). Step 3 is planned in [plan-2-screens.md](plan-2-screens.md).
+Status: approved 25 December 2026. Steps 1 and 2 are built, see [plan-1-csv.md](plan-1-csv.md). So is step 3, see [plan-2-screens.md](plan-2-screens.md).
 
 ## The problem
 

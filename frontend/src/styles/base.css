@@ -325,7 +325,7 @@ label[for="files"] {
     transform var(--quick);
 }
 
-.button:hover {
+.button:not(:disabled, [aria-disabled="true"]):hover {
   border-color: var(--primary);
   background: var(--surface-soft);
 }
@@ -340,7 +340,7 @@ label[for="files"] {
   color: var(--on-primary);
 }
 
-.button.primary:hover {
+.button.primary:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--primary-strong);
 }
 
@@ -350,7 +350,7 @@ label[for="files"] {
   color: var(--on-danger);
 }
 
-.button.danger:hover {
+.button.danger:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--danger-strong);
 }
 

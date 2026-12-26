@@ -510,3 +510,10 @@ describe("ways past a person that a review found", () => {
     expect(screen.queryByText("It was not loaded")).toBeNull();
   });
 });
+
+it("never lets a button that cannot be used light up under the pointer", () => {
+  const css = readFileSync("src/styles/base.css", "utf8");
+  const hovers = css.match(/^\.button.*:hover.*$/gm);
+  expect(hovers.length).toBeGreaterThan(2);
+  for (const line of hovers) expect(line).toContain(':not(:disabled, [aria-disabled="true"]):hover');
+});

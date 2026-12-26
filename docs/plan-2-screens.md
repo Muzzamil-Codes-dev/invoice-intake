@@ -68,69 +68,69 @@
 `Reading` gains `rows: tuple[int, ...]`, the row numbers in the file, header is row 1. `sources(reading, header, map) -> dict[str, tuple[int, int]]` gives row and column for each field. Field names are the ones reasons already use: `total`, `line 2 amount`, `line 2 shipment`, `line 2 description`.
 Migration 002: `files.column_map jsonb` (filled in for files already there), `files.attempt`, `documents.attempt`, and `decisions(document_id, action, changes jsonb, accepted jsonb, note, decided_at)`. Counts use each file's latest attempt.
 
-- [ ] Tests: two invoices with mixed rows and a blank row between them give the right row numbers; a total that appears only on an invoice's second row points at that row; a field with no column has no source
-- [ ] Tests: a database from plan 1 with files in it migrates and keeps every row; the plan 1 score does not change
-- [ ] Implement, commit
+- [x] Tests: two invoices with mixed rows and a blank row between them give the right row numbers; a total that appears only on an invoice's second row points at that row; a field with no column has no source
+- [x] Tests: a database from plan 1 with files in it migrates and keeps every row; the plan 1 score does not change
+- [x] Implement, commit
 
 ### 2. Correcting
 `apply_corrections(reading: Reading, corrections: dict[str, str]) -> Reading`. Dates are typed as `2026-04-03` and amounts with a decimal point, whatever the carrier uses. A correction clears the reading problem on that field. An unreadable correction leaves a problem on it.
 
-- [ ] Tests: correcting an unreadable total clears that problem and only that one; a correction that cannot be read gives `bad_value` on its field; an empty correction means missing, except for bank details and descriptions; an unknown field, or line 9 of 2, raises `ValueError`; the reading passed in is unchanged
-- [ ] Test: after shifted columns, fixing one field brings back `missing_field` for each of the others
-- [ ] Implement, commit
+- [x] Tests: correcting an unreadable total clears that problem and only that one; a correction that cannot be read gives `bad_value` on its field; an empty correction means missing, except for bank details and descriptions; an unknown field, or line 9 of 2, raises `ValueError`; the reading passed in is unchanged
+- [x] Test: after shifted columns, fixing one field brings back `missing_field` for each of the others
+- [x] Implement, commit
 
 ### 3. A person decides
 `look(conn, document_id, today) -> Detail`, `load_reviewed(conn, document_id, corrections, accepted, note, today) -> Result`, `reject(conn, document_id, note)`. `Result` is either a decision or the reasons that still stand. Raises `Conflict` for one that is not waiting any more.
 Loading locks the carrier first, then the document, the same order as `load_file`.
 
-- [ ] Tests: accepting exactly the reasons shown loads it; one reason too few loads nothing; a reason with `may_accept = False` can never be accepted; accepting without a note is refused
-- [ ] Tests: a price accepted at 120 and then corrected to 150 is refused with the new reason; the bank details on file are the same after accepting new ones
-- [ ] Tests: a replacement leaves one active invoice and marks the first; an earlier copy that was loaded meanwhile makes this one a duplicate; what was read is the same before and after
-- [ ] Test: a shipment billed by another invoice while this one waited shows as already billed when it is opened
-- [ ] Tests: two people loading the same document at once give one invoice, and the second is told it was already decided; an error halfway leaves no trace; if the original no longer reads the same, nothing loads
-- [ ] Implement, commit
+- [x] Tests: accepting exactly the reasons shown loads it; one reason too few loads nothing; a reason with `may_accept = False` can never be accepted; accepting without a note is refused
+- [x] Tests: a price accepted at 120 and then corrected to 150 is refused with the new reason; the bank details on file are the same after accepting new ones
+- [x] Tests: a replacement leaves one active invoice and marks the first; an earlier copy that was loaded meanwhile makes this one a duplicate; what was read is the same before and after
+- [x] Test: a shipment billed by another invoice while this one waited shows as already billed when it is opened
+- [x] Tests: two people loading the same document at once give one invoice, and the second is told it was already decided; an error halfway leaves no trace; if the original no longer reads the same, nothing loads
+- [x] Implement, commit
 
 ### 4. New layouts
 `suggest(data: bytes) -> Suggestion(header, sample_rows, map, unsure: tuple[str, ...])`, and in `review.py` `preview_layout(...)` and `read_again(conn, file_id, attempt, carrier_id, column_map | None, today)`. Delimiter is one of `,` `;` tab `|`. Encoding is UTF-8 or Windows-1252. Column names come from a word list in code, in English, German and Dutch.
 
-- [ ] Tests: all three made-up layouts are suggested correctly from their files alone; two columns that could both be the total are left for the person and named in `unsure`; dates that could be read both ways leave the order unsure
-- [ ] Tests: reading again replaces the file's one stopped document in the counts and keeps the first attempt; a file that already produced invoices cannot be read again; a map that names a column twice or one that is not there is refused; the preview saves nothing
-- [ ] Implement, commit
+- [x] Tests: all three made-up layouts are suggested correctly from their files alone; two columns that could both be the total are left for the person and named in `unsure`; dates that could be read both ways leave the order unsure
+- [x] Tests: reading again replaces the file's one stopped document in the counts and keeps the first attempt; a file that already produced invoices cannot be read again; a map that names a column twice or one that is not there is refused; the preview saves nothing
+- [x] Implement, commit
 
 ### 5. The API
 `create_app(url: str) -> FastAPI` with the routes above, and `invoice-intake serve --port 8010`.
 
-- [ ] Tests: each route once through a real database; each error status above; a file one byte over 5 MB is refused before it is stored; unknown JSON fields are refused
-- [ ] Tests: another host name, or a write with another site's `Origin`, gives 403; a database error gives one plain sentence with no document text in it; the original downloads byte for byte, as an attachment
-- [ ] Implement, write `docs/api.md`, commit. **First pull request**
+- [x] Tests: each route once through a real database; each error status above; a file one byte over 5 MB is refused before it is stored; unknown JSON fields are refused
+- [x] Tests: another host name, or a write with another site's `Origin`, gives 403; a database error gives one plain sentence with no document text in it; the original downloads byte for byte, as an attachment
+- [x] Implement, write `docs/api.md`, commit. **First pull request**
 
 ### 6. The page's shell, and dropping files
 Header, navigation, light and dark, shared styles, `api.js`, `words.js`. **Drop files:** pick the carrier, then drop or choose files. They go one at a time, and each lands under one of the four outcomes. Four example files are one click away, for demos.
 
-- [ ] Tests: three files where the second fails still show results for the first and third; dropping without a carrier asks for one and keeps the files; the same thing works with only a keyboard; a server that is off gives a plain message and a "Try again"
-- [ ] Implement, commit
+- [x] Tests: three files where the second fails still show results for the first and third; dropping without a carrier asks for one and keeps the files; the same thing works with only a keyboard; a server that is off gives a plain message and a "Try again"
+- [x] Implement, commit
 
 ### 7. Needs a person
 Grouped by reason, most common first. A document with several reasons appears once, under its most common one, with the others named. Each row shows the carrier, invoice number, total and how long it has waited.
 
-- [ ] Tests: the order and grouping on a small set worked out by hand; an empty list has a friendly message; a document without a number still has a clear link
-- [ ] Implement, commit
+- [x] Tests: the order and grouping on a small set worked out by hand; an empty list has a friendly message; a document without a number still has a clear link
+- [x] Implement, commit
 
 ### 8. One document
 The original rows on one side, the fields on the other. Pointing at a field, or moving to it with the keyboard, marks the cell it came from. Under each field, its problem in plain words. Correct it, tick what you accept, write a note, then load or reject. For a file that did not match its layout, this page shows the suggested layout and the preview instead.
 
-- [ ] Tests: focus marks the right cell; the load button says what is still needed while something cannot be accepted; a correction checks again and shows the new reasons; if the document changed meanwhile, the typed values are kept and the page says so; leaving with unsaved changes asks first
-- [ ] Tests: `<img onerror>` in a description shows as text; with 300 lines the load and reject buttons stay on screen
-- [ ] Tests: a layout cannot be saved before its preview was shown, or while the date order is open
-- [ ] Implement, commit
+- [x] Tests: focus marks the right cell; the load button says what is still needed while something cannot be accepted; a correction checks again and shows the new reasons; if the document changed meanwhile, the typed values are kept and the page says so; leaving with unsaved changes asks first
+- [x] Tests: `<img onerror>` in a description shows as text; with 300 lines the load and reject buttons stay on screen
+- [x] Tests: a layout cannot be saved before its preview was shown, or while the date order is open
+- [x] Implement, commit
 
 ### 9. How it is going, and the whole thing together
 Counts by outcome, a small table by carrier, and the top reasons with the carrier behind most of each. Numbers and words, no chart library.
 
-- [ ] Tests: the counts add up to the documents; a carrier with nothing yet does not divide by zero
-- [ ] CI also tests and builds the page. The score from plan 1 still passes
-- [ ] In a real browser, on the demo data: drop a file, fix one, accept one, reject one, confirm a layout. At desktop and phone width, light and dark, with no console errors
-- [ ] README with two screenshots and the new steps. Commit. **Second pull request**, after a review by a fresh agent told to break it
+- [x] Tests: the counts add up to the documents; a carrier with nothing yet does not divide by zero
+- [x] CI also tests and builds the page. The score from plan 1 still passes
+- [x] In a real browser, on the demo data: drop a file, fix one, accept one, reject one, confirm a layout. At desktop and phone width, light and dark, with no console errors
+- [x] README with two screenshots and the new steps. Commit. **Second pull request**, after a review by a fresh agent told to break it
 
 ## Watch for
 
@@ -147,3 +147,17 @@ PDFs and emails, any model, sign-in, hosting, adding a carrier or a shipment fro
 ## Done when
 
 All tests and CI pass, and someone who has never seen it can start it from the README, load a file, fix an invoice and confirm a new layout without help.
+
+## What changed while building
+
+A fresh agent was told to break it, and found ways past a person that the tests above had missed. That led to these additions:
+
+- **A new reason, `bank_unread`.** When the columns of a row have moved, its bank details cannot be read. Someone has to look for them, or say that there are none.
+- **The bank warning belongs to the file, not to the box.** It stays when someone types other details over the ones that came in.
+- **A tick belongs to a value.** Editing the value takes the tick back.
+- **A layout without bank details needs a clear yes**, and a new layout cannot replace one that the person did not see.
+- **The same file sent again is a duplicate** of what it became the first time, even if that was corrected.
+- **A shipment is looked up in the invoices**, so one that was accepted as unknown is still found when it is billed again. Being another carrier's shipment no longer hides the other reasons. The labels of two test documents gained `price_differs` because of this.
+- **When the answer to a load gets lost**, the page looks at the document before it says what happened.
+
+Not checked yet: someone new starting it from the README alone, and a screen reader.
