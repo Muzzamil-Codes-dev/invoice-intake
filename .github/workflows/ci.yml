@@ -1,0 +1,40 @@
+name: CI
+
+# Checks only. Nothing here publishes or deploys, so it needs no secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      INVOICE_INTAKE_TEST_URL: postgresql://postgres:ci-only@localhost/invoice_intake_test
+      INVOICE_INTAKE_EVAL_URL: postgresql://postgres:ci-only@localhost/invoice_intake_eval
+    steps:
+      # Pinned to a commit because a tag can be moved later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest
+      # Fails if any labelled document ends differently from its label.
+      - run: uv run --locked python -m evaluation.score

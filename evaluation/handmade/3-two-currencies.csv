@@ -1,0 +1,4 @@
+inv_id|inv_date|ccy|booking|service|line_total|sub_total|tax|grand_total|account
+AT-7010|2026-06-08|EUR|HM-604|Utrecht to Bremen|520.00|520.00|109.20|629.20|NL00 TEST 2222 0000 0002
+AT-7011|2026-06-08|USD|HM-605|Rotterdam to Newark, customs papers|1340.00|1340.00|0.00|1340.00|NL00 TEST 2222 0000 0002
+AT-7012|2026-06-09|USD|HM-606|Antwerp to Metz|480.00|480.00|0.00|480.00|NL00 TEST 2222 0000 0002

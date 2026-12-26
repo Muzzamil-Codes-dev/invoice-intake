@@ -1,0 +1,921 @@
+{
+  "today": "2026-06-15",
+  "files": [
+    {
+      "file": "01-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01429",
+            "issued_on": "2026-06-14",
+            "currency": "GBP",
+            "subtotal": "3271.16",
+            "tax": "654.23",
+            "total": "3925.39",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10007",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1786.38"
+              },
+              {
+                "shipment_ref": "NF-10009",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1484.78"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "02-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/3983",
+            "issued_on": "2026-05-25",
+            "currency": "EUR",
+            "subtotal": "1978.63",
+            "tax": "375.94",
+            "total": "2354.57",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10010",
+                "description": "München nach Köln",
+                "amount": "1410.21"
+              },
+              {
+                "shipment_ref": "NF-10011",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "305.30"
+              },
+              {
+                "shipment_ref": "NF-10018",
+                "description": "München nach Köln",
+                "amount": "263.12"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/3985",
+            "issued_on": "2026-06-14",
+            "currency": "EUR",
+            "subtotal": "1562.30",
+            "tax": "296.84",
+            "total": "1859.14",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10019",
+                "description": "München nach Köln",
+                "amount": "1562.30"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/3986",
+            "issued_on": "2026-04-18",
+            "currency": "EUR",
+            "subtotal": "1802.83",
+            "tax": "342.54",
+            "total": "2145.37",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10020",
+                "description": "Teilladung Düsseldorf",
+                "amount": "1592.84"
+              },
+              {
+                "shipment_ref": "NF-10027",
+                "description": "München nach Köln",
+                "amount": "209.99"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "03-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000720",
+            "issued_on": "2026-06-11",
+            "currency": "USD",
+            "subtotal": "1567.52",
+            "tax": "0.00",
+            "total": "1567.52",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10032",
+                "description": "Omaha to Tulsa",
+                "amount": "1178.74"
+              },
+              {
+                "shipment_ref": "NF-10041",
+                "description": "Wichita drop and hook",
+                "amount": "388.78"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "04-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01438",
+            "issued_on": "2026-06-08",
+            "currency": "GBP",
+            "subtotal": "1702.69",
+            "tax": "340.54",
+            "total": "2043.23",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10049",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1702.69"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "lines_do_not_add_up",
+            "missing_field",
+            "price_differs"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01440",
+            "issued_on": "2026-04-11",
+            "currency": "GBP",
+            "subtotal": "2879.64",
+            "tax": "575.93",
+            "total": "3455.57",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10055",
+                "description": "Felixstowe container",
+                "amount": "1300.54"
+              },
+              {
+                "shipment_ref": "NF-10063",
+                "description": "Dover to Kent, part load",
+                "amount": "1027.86"
+              },
+              {
+                "shipment_ref": "NF-10067",
+                "description": "Felixstowe container",
+                "amount": "551.24"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "05-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000723",
+            "issued_on": "2026-05-28",
+            "currency": "USD",
+            "subtotal": "1456.77",
+            "tax": "0.00",
+            "total": "1456.77",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10072",
+                "description": "Fargo to Boise, 53\" trailer",
+                "amount": "1456.77"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000725",
+            "issued_on": "2026-05-14",
+            "currency": "USD",
+            "subtotal": "3098.34",
+            "tax": "0.00",
+            "total": "3098.34",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10077",
+                "description": "Omaha to Tulsa",
+                "amount": "1676.34"
+              },
+              {
+                "shipment_ref": "NF-10079",
+                "description": "Fargo to Boise, 53\" trailer",
+                "amount": "1422.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "credit_note",
+            "missing_field"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "06-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "ambiguous_date",
+            "bank_changed",
+            "shipment_of_other_carrier"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "07-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "rejected",
+          "codes": [
+            "unreadable_file"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "08-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000731",
+            "issued_on": "2026-04-30",
+            "currency": "USD",
+            "subtotal": "541.94",
+            "tax": "0.00",
+            "total": "541.94",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10082",
+                "description": "Omaha to Tulsa",
+                "amount": "541.94"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "bad_value",
+            "lines_do_not_add_up"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000733",
+            "issued_on": "2026-05-29",
+            "currency": "USD",
+            "subtotal": "3589.33",
+            "tax": "0.00",
+            "total": "3589.33",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10093",
+                "description": "Fargo to Boise, 53\" trailer",
+                "amount": "1481.39"
+              },
+              {
+                "shipment_ref": "NF-10099",
+                "description": "Wichita drop and hook",
+                "amount": "408.96"
+              },
+              {
+                "shipment_ref": "NF-10108",
+                "description": "Wichita drop and hook",
+                "amount": "1698.98"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "09-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "duplicate",
+          "codes": [],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "10-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "bad_value",
+            "shipment_unknown",
+            "total_does_not_add_up"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01444",
+            "issued_on": "2026-05-22",
+            "currency": "GBP",
+            "subtotal": "2222.25",
+            "tax": "444.45",
+            "total": "2666.70",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10117",
+                "description": "Dover to Kent, part load",
+                "amount": "1109.09"
+              },
+              {
+                "shipment_ref": "NF-10124",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1113.16"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01447",
+            "issued_on": "2026-04-01",
+            "currency": "GBP",
+            "subtotal": "1654.77",
+            "tax": "330.95",
+            "total": "1985.72",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10132",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1654.77"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "11-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/3992",
+            "issued_on": "2026-04-27",
+            "currency": "EUR",
+            "subtotal": "3175.58",
+            "tax": "603.36",
+            "total": "3778.94",
+            "bank_account": null,
+            "lines": [
+              {
+                "shipment_ref": "NF-10135",
+                "description": "München nach Köln",
+                "amount": "1486.71"
+              },
+              {
+                "shipment_ref": "NF-10141",
+                "description": "München nach Köln",
+                "amount": "1688.87"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "ambiguous_date",
+            "shipment_unknown",
+            "total_does_not_add_up"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/3999",
+            "issued_on": "2026-04-19",
+            "currency": "EUR",
+            "subtotal": "1359.44",
+            "tax": "258.29",
+            "total": "1617.73",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10148",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "1359.44"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "12-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "rejected",
+          "codes": [
+            "empty_file"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "13-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "credit_note",
+            "price_differs",
+            "shipment_already_billed"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "14-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "date_in_future",
+            "price_differs",
+            "same_number_different_content"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000735",
+            "issued_on": "2026-06-06",
+            "currency": "USD",
+            "subtotal": "1334.67",
+            "tax": "0.00",
+            "total": "1334.67",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10153",
+                "description": "Wichita drop and hook",
+                "amount": "1334.67"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "15-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01434",
+            "issued_on": "2026-04-09",
+            "currency": "GBP",
+            "subtotal": "1406.36",
+            "tax": "281.27",
+            "total": "1687.63",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10044",
+                "description": "Felixstowe container",
+                "amount": "350.15"
+              },
+              {
+                "shipment_ref": "NF-10048",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1056.21"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01451",
+            "issued_on": "2026-04-19",
+            "currency": "GBP",
+            "subtotal": "617.95",
+            "tax": "123.59",
+            "total": "741.54",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10154",
+                "description": "Felixstowe container",
+                "amount": "617.95"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "16-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "no_column_map"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "17-swift-parcels.csv",
+      "carrier_id": "swift-parcels",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "carrier_unknown"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "18-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "date_in_future",
+            "shipment_already_billed",
+            "shipment_of_other_carrier"
+          ],
+          "invoice": null
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/4005",
+            "issued_on": "2026-04-25",
+            "currency": "EUR",
+            "subtotal": "1525.02",
+            "tax": "289.75",
+            "total": "1814.77",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10184",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "1371.79"
+              },
+              {
+                "shipment_ref": "NF-10185",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "153.23"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "19-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "duplicate",
+          "codes": [],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "20-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "rejected",
+          "codes": [
+            "unreadable_file"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "21-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "bank_changed",
+            "same_number_different_content"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "22-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "no_column_map"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "23-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "rejected",
+          "codes": [
+            "empty_file"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "24-delta-road.csv",
+      "carrier_id": "delta-road",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "carrier_unknown"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "25-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000754",
+            "issued_on": "2026-06-06",
+            "currency": "USD",
+            "subtotal": "2185.83",
+            "tax": "0.00",
+            "total": "2185.83",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10216",
+                "description": "Omaha to Tulsa",
+                "amount": "1178.41"
+              },
+              {
+                "shipment_ref": "NF-10217",
+                "description": "Fargo to Boise, 53\" trailer",
+                "amount": "1007.42"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "26-prairie-haul.csv",
+      "carrier_id": "prairie-haul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "PH000759",
+            "issued_on": "2026-04-03",
+            "currency": "USD",
+            "subtotal": "1872.71",
+            "tax": "0.00",
+            "total": "1872.71",
+            "bank_account": "TEST-ACCT-000003",
+            "lines": [
+              {
+                "shipment_ref": "NF-10224",
+                "description": "Omaha to Tulsa",
+                "amount": "1394.69"
+              },
+              {
+                "shipment_ref": "NF-10233",
+                "description": "Wichita drop and hook",
+                "amount": "478.02"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "27-harbour-line.csv",
+      "carrier_id": "harbour-line",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01457",
+            "issued_on": "2026-04-20",
+            "currency": "GBP",
+            "subtotal": "560.00",
+            "tax": "112.00",
+            "total": "672.00",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10241",
+                "description": "Felixstowe container",
+                "amount": "560.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "HL-01460",
+            "issued_on": "2026-06-06",
+            "currency": "GBP",
+            "subtotal": "1989.84",
+            "tax": "397.97",
+            "total": "2387.81",
+            "bank_account": "GB00 TEST 0000 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "NF-10244",
+                "description": "Dover to Kent, part load",
+                "amount": "451.08"
+              },
+              {
+                "shipment_ref": "NF-10246",
+                "description": "Leeds to Hull, 4 pallets",
+                "amount": "1538.76"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "28-nordwind-spedition.csv",
+      "carrier_id": "nordwind-spedition",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/4006",
+            "issued_on": "2026-06-16",
+            "currency": "EUR",
+            "subtotal": "1536.05",
+            "tax": "291.85",
+            "total": "1827.90",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10255",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "1536.05"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "2026/4009",
+            "issued_on": "2026-04-26",
+            "currency": "EUR",
+            "subtotal": "1702.08",
+            "tax": "323.40",
+            "total": "2025.48",
+            "bank_account": "DE00 TEST 0000 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "NF-10260",
+                "description": "München nach Köln",
+                "amount": "190.62"
+              },
+              {
+                "shipment_ref": "NF-10269",
+                "description": "Teilladung Düsseldorf",
+                "amount": "1265.35"
+              },
+              {
+                "shipment_ref": "NF-10270",
+                "description": "Lübeck nach Kiel; Kühlware",
+                "amount": "246.11"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

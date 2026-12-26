@@ -1,0 +1,2 @@
+# The test documents are compared byte for byte, so Git must not change their line endings.
+*.csv -text

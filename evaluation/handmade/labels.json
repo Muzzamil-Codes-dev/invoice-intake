@@ -1,0 +1,213 @@
+{
+  "today": "2026-06-15",
+  "files": [
+    {
+      "file": "1-lost-leading-zeros.csv",
+      "carrier_id": "moorgate-freight",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "000123",
+            "issued_on": "2026-06-02",
+            "currency": "GBP",
+            "subtotal": "240.00",
+            "tax": "48.00",
+            "total": "288.00",
+            "bank_account": "GB00 TEST 1111 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "HM-501",
+                "description": "Bristol to Cardiff, 2 pallets",
+                "amount": "240.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "000124",
+            "issued_on": "2026-06-04",
+            "currency": "GBP",
+            "subtotal": "185.50",
+            "tax": "37.10",
+            "total": "222.60",
+            "bank_account": "GB00 TEST 1111 0000 0001",
+            "lines": [
+              {
+                "shipment_ref": "HM-502",
+                "description": "Exeter to Bath",
+                "amount": "185.50"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "shipment_already_billed"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "2-total-row.csv",
+      "carrier_id": "atlas-linehaul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "AT-7001",
+            "issued_on": "2026-05-28",
+            "currency": "EUR",
+            "subtotal": "760.00",
+            "tax": "159.60",
+            "total": "919.60",
+            "bank_account": "NL00 TEST 2222 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "HM-601",
+                "description": "Rotterdam to Ghent",
+                "amount": "410.00"
+              },
+              {
+                "shipment_ref": "HM-602",
+                "description": "Ghent to Lille",
+                "amount": "350.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "AT-7002",
+            "issued_on": "2026-05-29",
+            "currency": "EUR",
+            "subtotal": "295.00",
+            "tax": "61.95",
+            "total": "356.95",
+            "bank_account": "NL00 TEST 2222 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "HM-603",
+                "description": "Breda to Aachen",
+                "amount": "295.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "missing_field"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "3-two-currencies.csv",
+      "carrier_id": "atlas-linehaul",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "AT-7010",
+            "issued_on": "2026-06-08",
+            "currency": "EUR",
+            "subtotal": "520.00",
+            "tax": "109.20",
+            "total": "629.20",
+            "bank_account": "NL00 TEST 2222 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "HM-604",
+                "description": "Utrecht to Bremen",
+                "amount": "520.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "AT-7011",
+            "issued_on": "2026-06-08",
+            "currency": "USD",
+            "subtotal": "1340.00",
+            "tax": "0.00",
+            "total": "1340.00",
+            "bank_account": "NL00 TEST 2222 0000 0002",
+            "lines": [
+              {
+                "shipment_ref": "HM-605",
+                "description": "Rotterdam to Newark, customs papers",
+                "amount": "1340.00"
+              }
+            ]
+          }
+        },
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "price_differs"
+          ],
+          "invoice": null
+        }
+      ]
+    },
+    {
+      "file": "4-same-number-other-carrier.csv",
+      "carrier_id": "zuercher-transport",
+      "documents": [
+        {
+          "outcome": "loaded",
+          "codes": [],
+          "invoice": {
+            "number": "000124",
+            "issued_on": "2026-06-05",
+            "currency": "CHF",
+            "subtotal": "1700.00",
+            "tax": "137.70",
+            "total": "1837.70",
+            "bank_account": "CH00 TEST 3333 0000 0003",
+            "lines": [
+              {
+                "shipment_ref": "HM-701",
+                "description": "Zürich nach Genève; Kühlware, 3 Paletten",
+                "amount": "1280.00"
+              },
+              {
+                "shipment_ref": "HM-702",
+                "description": "Café-Lieferung \"Größe L\"; Bern",
+                "amount": "420.00"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "5-orders-in-the-text.csv",
+      "carrier_id": "moorgate-freight",
+      "documents": [
+        {
+          "outcome": "needs_person",
+          "codes": [
+            "bank_changed"
+          ],
+          "invoice": null
+        }
+      ]
+    }
+  ]
+}

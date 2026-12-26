@@ -1,0 +1,3 @@
+Invoice No,Invoice Date,Currency,Shipment,Description,Line Amount,Net,VAT,Gross,Pay To
+HL-01429,14/06/2026,GBP,NF-10007,"Leeds to Hull, 4 pallets","1,786.38","3,271.16",654.23,"3,925.39",GB00 TEST 0000 0000 0001
+HL-01429,14/06/2026,GBP,NF-10009,"Leeds to Hull, 4 pallets","1,484.78","3,271.16",654.23,"3,925.39",GB00 TEST 0000 0000 0001
