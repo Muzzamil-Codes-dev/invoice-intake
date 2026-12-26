@@ -61,10 +61,10 @@ class Unreadable(ValueError):
 
 
 def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
-    if _is_utf8_by_surprise(data, map.encoding):
+    if _is_in_another_encoding(data, map.encoding):
         message = "The text is saved in another way than usual, so its letters would be garbled."
         return [nothing_read(carrier_id, reason("no_column_map", message))]
-    rows = _rows(_text(data, map.encoding), map.delimiter)
+    rows = split_rows(decode(data, map.encoding), map.delimiter)
     if len(rows) < 2:
         raise Unreadable("empty_file", "The file has no invoice rows in it.")
     header = [name.strip().casefold() for name in rows[0].cells]
@@ -85,22 +85,29 @@ def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
 
 def read_header(data: bytes, map: ColumnMap) -> list[str]:
     """The column names as the carrier wrote them."""
-    rows = _rows(_text(data, map.encoding), map.delimiter)
+    rows = split_rows(decode(data, map.encoding), map.delimiter)
     return [name.strip() for name in rows[0].cells] if rows else []
 
 
-def _is_utf8_by_surprise(data: bytes, encoding: str) -> bool:
-    """Windows encodings accept UTF-8 without complaint and turn "ü" into "Ã¼"."""
-    if encoding.lower().startswith("utf") or data.isascii() or data.startswith(UTF8_MARK):
+def _is_in_another_encoding(data: bytes, encoding: str) -> bool:
+    """Text with letters such as "ü" that was saved as Windows text instead of UTF-8, or the
+    other way round. Windows encodings accept UTF-8 without complaint and give "Ã¼"."""
+    if data.isascii() or data.startswith(UTF8_MARK) or encoding.lower().startswith("utf-16"):
         return False
+    if encoding.lower().startswith("utf"):
+        return not _decodes(data, "utf-8") and _decodes(data, "cp1252") and b"\0" not in data
+    return _decodes(data, "utf-8")
+
+
+def _decodes(data: bytes, encoding: str) -> bool:
     try:
-        data.decode("utf-8")
+        data.decode(encoding)
     except UnicodeDecodeError:
         return False
     return True
 
 
-def _text(data: bytes, encoding: str) -> str:
+def decode(data: bytes, encoding: str) -> str:
     if data.startswith(UTF8_MARK):
         encoding = "utf-8-sig"
     try:
@@ -112,7 +119,7 @@ def _text(data: bytes, encoding: str) -> str:
     return text
 
 
-def _rows(text: str, delimiter: str) -> list[SourceRow]:
+def split_rows(text: str, delimiter: str) -> list[SourceRow]:
     """Every row with something in it, still numbered as in the file."""
     try:
         rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True))
@@ -200,7 +207,7 @@ def _reading(
             return None
         return values[0] if values else None
 
-    currency = shared("currency", _currency)
+    currency = shared("currency", parse_currency)
 
     def money(text: str) -> Decimal:
         if currency and symbol_disagrees(text, currency):
@@ -261,7 +268,7 @@ def _sources(
     return sources
 
 
-def _currency(text: str) -> str:
+def parse_currency(text: str) -> str:
     code = text.upper()
     if len(code) != 3 or not code.isascii() or not code.isalpha():
         raise BadValue("bad_value", "is not a currency code such as EUR.")

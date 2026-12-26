@@ -236,3 +236,9 @@ def test_a_row_with_shifted_columns_has_no_places_except_its_number() -> None:
 
 def test_the_header_as_written() -> None:
     assert read_header((HEADER + ROW_A).encode(), PLAIN) == HEADER.strip().split(",")
+
+
+def test_windows_text_from_a_carrier_saved_as_utf8_can_be_put_right_by_a_person() -> None:
+    data = (HEADER + ROW_A.replace("Freight", "München")).encode("cp1252")
+    [reading] = read_csv(data, "acme", PLAIN)
+    assert codes(reading) == ["no_column_map"]
