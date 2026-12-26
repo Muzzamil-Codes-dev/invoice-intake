@@ -1,0 +1,115 @@
+"""Text to exact amounts and dates. Anything that could be misread is refused."""
+
+import re
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+DecimalMark = Literal[".", ","]
+DateOrder = Literal["dmy", "mdy", "ymd"] | None
+
+# numeric(14,2) in Postgres holds twelve digits before the decimal point.
+LARGEST_AMOUNT = Decimal("999999999999.99")
+
+CURRENCIES_FOR_SYMBOL = {
+    "€": {"EUR"},
+    "£": {"GBP"},
+    "$": {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN"},
+}
+
+
+class BadValue(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def parse_money(text: str, decimal_mark: DecimalMark) -> Decimal:
+    refused = BadValue("bad_value", f'"{text.strip()}" is not an amount we can read safely.')
+    cleaned = text.strip()
+
+    # Accountants write minus twelve as -12, 12- or (12). Two of these at once is unclear.
+    minus_signs = 0
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        minus_signs += 1
+        cleaned = cleaned[1:-1].strip()
+    if cleaned.startswith("-"):
+        minus_signs += 1
+        cleaned = cleaned[1:].strip()
+    if cleaned.endswith("-"):
+        minus_signs += 1
+        cleaned = cleaned[:-1].strip()
+    if minus_signs > 1:
+        raise refused
+
+    if cleaned[:1] in CURRENCIES_FOR_SYMBOL:
+        cleaned = cleaned[1:].strip()
+    elif cleaned[-1:] in CURRENCIES_FOR_SYMBOL:
+        cleaned = cleaned[:-1].strip()
+
+    thousands_mark = "," if decimal_mark == "." else "."
+    whole = rf"(?:[0-9]{{1,3}}(?:{re.escape(thousands_mark)}[0-9]{{3}})+|[0-9]+)"
+    if not re.fullmatch(rf"{whole}(?:{re.escape(decimal_mark)}[0-9]{{1,2}})?", cleaned):
+        raise refused
+
+    amount = Decimal(cleaned.replace(thousands_mark, "").replace(decimal_mark, "."))
+    if amount > LARGEST_AMOUNT:
+        raise BadValue("bad_value", f'"{text.strip()}" is too large to be an invoice amount.')
+    return -amount if minus_signs else amount
+
+
+def symbol_disagrees(text: str, currency: str) -> bool:
+    """True for "$12.00" on an invoice that says EUR."""
+    return any(
+        symbol in text and currency not in currencies
+        for symbol, currencies in CURRENCIES_FOR_SYMBOL.items()
+    )
+
+
+def parse_date(text: str, order: DateOrder) -> date:
+    cleaned = text.strip()
+    refused = BadValue("bad_value", f'"{cleaned}" is not a date we can read.')
+
+    # A four-digit year at the front can only mean year, month, day.
+    year_first = re.fullmatch(r"([0-9]{4})([-/.])([0-9]{1,2})\2([0-9]{1,2})", cleaned)
+    if year_first:
+        found = _real_date(int(year_first[1]), int(year_first[3]), int(year_first[4]))
+        if found is None:
+            raise refused
+        return found
+
+    year_last = re.fullmatch(r"([0-9]{1,2})([-/.])([0-9]{1,2})\2([0-9]{4})", cleaned)
+    if not year_last or order == "ymd":
+        raise refused
+    first, second, year = int(year_last[1]), int(year_last[3]), int(year_last[4])
+    day_first = _real_date(year, second, first)
+    month_first = _real_date(year, first, second)
+
+    if order == "dmy":
+        month_first = None
+    elif order == "mdy":
+        day_first = None
+
+    if day_first and month_first and day_first != month_first:
+        raise BadValue(
+            "ambiguous_date",
+            f'"{cleaned}" could be {day_first:%-d %B} or {month_first:%-d %B}. '
+            "We do not know which way round this carrier writes dates.",
+        )
+    result = day_first or month_first
+    if result is None:
+        raise refused
+    return result
+
+
+def _real_date(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def number_key(number: str) -> str:
+    """The form used to compare invoice numbers. Leading zeros count."""
+    return re.sub(r"[\s\-./]", "", number).upper()
