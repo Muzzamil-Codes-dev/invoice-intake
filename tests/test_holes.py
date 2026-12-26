@@ -230,3 +230,25 @@ def test_the_saved_layout_may_be_used_without_saying_anything_more(ready: Connec
     assert [item.outcome for item in result.documents] == ["loaded"]
     assert isinstance(Store(ready).column_map("banker"), ColumnMap)
     assert Store(ready).column_map("banker") == WITH_BANK
+
+
+def test_rejecting_a_file_that_someone_reads_again_at_that_moment(ready: Connection) -> None:
+    # Reading again can be for another carrier, so the carrier's lock alone does not help.
+    file_id, document_id = send_new(ready, HEADER + row("INV-1", "A1"))
+    results: list[str] = []
+
+    def try_to_reject() -> None:
+        with connect(TEST_URL) as own_connection:
+            try:
+                reject(own_connection, document_id, "Not ours")
+                results.append("rejected")
+            except Conflict:
+                results.append("too late")
+
+    thread = threading.Thread(target=try_to_reject)
+    with ready.transaction():
+        read_again(ready, file_id, 1, "acme", None, TODAY)
+        thread.start()
+        thread.join(0.3)
+    thread.join()
+    assert results == ["too late"]
