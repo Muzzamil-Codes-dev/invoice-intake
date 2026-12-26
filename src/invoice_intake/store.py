@@ -3,7 +3,8 @@
 import hashlib
 import json
 from collections.abc import Iterable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from importlib.resources import files
 from typing import Any
@@ -16,7 +17,7 @@ from psycopg.types.json import Jsonb
 from invoice_intake.checks import Reference, Shipment, shipment_key
 from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.decide import Earlier
-from invoice_intake.model import Decision, Invoice, Line, Reading
+from invoice_intake.model import Decision, Invoice, Line, Reading, Reason
 from invoice_intake.values import number_key
 
 type Connection = psycopg.Connection[tuple[Any, ...]]
@@ -37,7 +38,7 @@ def create_database(url: str) -> None:
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(str(name))))
 
 
-def migrate(conn: Connection) -> None:
+def migrate(conn: Connection, up_to: str | None = None) -> None:
     """Run each numbered SQL file once, in order."""
     scripts = sorted(
         (item for item in files("invoice_intake").joinpath("migrations").iterdir()),
@@ -48,9 +49,54 @@ def migrate(conn: Connection) -> None:
         conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)")
         done = {name for (name,) in conn.execute("SELECT name FROM schema_migrations")}
         for script in scripts:
-            if script.name.endswith(".sql") and script.name not in done:
+            wanted = script.name.endswith(".sql") and (up_to is None or script.name <= up_to)
+            if wanted and script.name not in done:
                 conn.execute(script.read_bytes())
                 conn.execute("INSERT INTO schema_migrations VALUES (%s)", (script.name,))
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    id: int
+    name: str
+    carrier_id: str
+    column_map: ColumnMap | None  # the one it was read with
+    attempt: int
+    content: bytes
+
+
+@dataclass(frozen=True)
+class StoredDocument:
+    id: int
+    file_id: int
+    file_name: str
+    received_at: datetime
+    attempt: int
+    position: int
+    outcome: str
+    carrier_id: str
+    carrier_name: str | None
+    reasons: tuple[Reason, ...]  # the ones it had on arrival
+    was_read: Invoice
+    waiting: bool
+
+
+@dataclass(frozen=True)
+class SavedDecision:
+    action: str
+    changes: list[dict[str, Any]]
+    accepted: list[dict[str, Any]]
+    note: str
+    decided_at: datetime
+
+
+DOCUMENTS = """
+    SELECT documents.id, file_id, files.name, received_at, documents.attempt, position, outcome,
+           files.carrier_id, carriers.name, reasons, was_read,
+           outcome = 'needs_person' AND documents.attempt = files.attempt
+    FROM documents JOIN files ON files.id = file_id
+         LEFT JOIN carriers ON carriers.id = files.carrier_id
+"""
 
 
 class Store:
@@ -70,17 +116,21 @@ class Store:
         )
         self.conn.execute("DELETE FROM column_maps WHERE carrier_id = %s", (carrier_id,))
         if column_map:
-            self.conn.execute(
-                "INSERT INTO column_maps VALUES (%s, %s, %s, %s, %s, %s)",
-                (
-                    carrier_id,
-                    Jsonb(column_map.columns),
-                    column_map.date_order,
-                    column_map.decimal_mark,
-                    column_map.delimiter,
-                    column_map.encoding,
-                ),
-            )
+            self.save_column_map(carrier_id, column_map)
+
+    def save_column_map(self, carrier_id: str, column_map: ColumnMap) -> None:
+        self.conn.execute("DELETE FROM column_maps WHERE carrier_id = %s", (carrier_id,))
+        self.conn.execute(
+            "INSERT INTO column_maps VALUES (%s, %s, %s, %s, %s, %s)",
+            (
+                carrier_id,
+                Jsonb(column_map.columns),
+                column_map.date_order,
+                column_map.decimal_mark,
+                column_map.delimiter,
+                column_map.encoding,
+            ),
+        )
 
     def save_shipment(self, ref: str, carrier_id: str, price: Decimal, currency: str) -> None:
         self.conn.execute(
@@ -168,10 +218,75 @@ class Store:
             bank_account=bank_account,
         )
 
+    def carriers(self) -> list[tuple[str, str, bool]]:
+        """Id, name, and whether a layout is saved."""
+        rows = self.conn.execute(
+            """SELECT id, name, column_maps.carrier_id IS NOT NULL
+               FROM carriers LEFT JOIN column_maps ON column_maps.carrier_id = id
+               ORDER BY name"""
+        )
+        return [(row[0], row[1], row[2]) for row in rows]
+
+    def document(self, document_id: int) -> StoredDocument:
+        row = self.conn.execute(DOCUMENTS + " WHERE documents.id = %s", (document_id,)).fetchone()
+        if row is None:
+            raise LookupError("There is no such document.")
+        return _document(row)
+
+    def waiting(self) -> list[StoredDocument]:
+        """Everything that needs a person, oldest first."""
+        rows = self.conn.execute(
+            DOCUMENTS
+            + """ WHERE outcome = 'needs_person' AND documents.attempt = files.attempt
+                  ORDER BY received_at, documents.id"""
+        )
+        return [_document(row) for row in rows]
+
+    def document_ids(self, file_id: int) -> list[int]:
+        """The documents of a file's latest attempt, in file order."""
+        rows = self.conn.execute(
+            "SELECT id FROM current_documents WHERE file_id = %s ORDER BY position", (file_id,)
+        )
+        ids = [row[0] for row in rows]
+        if not ids:
+            raise LookupError("There is no such file.")
+        return ids
+
+    def lock_document(self, document_id: int) -> None:
+        self.conn.execute("SELECT 1 FROM documents WHERE id = %s FOR UPDATE", (document_id,))
+
+    def decisions(self, document_id: int) -> list[SavedDecision]:
+        rows = self.conn.execute(
+            """SELECT action, changes, accepted, note, decided_at
+               FROM decisions WHERE document_id = %s ORDER BY id""",
+            (document_id,),
+        )
+        return [SavedDecision(*row) for row in rows]
+
+    def outcomes_by_carrier(self) -> list[tuple[str, str | None, str, int]]:
+        """Carrier id, name, outcome and count."""
+        rows = self.conn.execute(
+            """SELECT carrier_id, carriers.name, outcome, count(*)
+               FROM current_documents LEFT JOIN carriers ON carriers.id = carrier_id
+               GROUP BY 1, 2, 3 ORDER BY 2 NULLS LAST, 1, 3"""
+        )
+        return [(row[0], row[1], row[2], row[3]) for row in rows]
+
+    def file(self, file_id: int) -> StoredFile:
+        row = self.conn.execute(
+            """SELECT id, name, carrier_id, column_map, attempt, content
+               FROM files JOIN originals USING (fingerprint) WHERE id = %s""",
+            (file_id,),
+        ).fetchone()
+        if row is None:
+            raise LookupError("There is no such file.")
+        column_map = ColumnMap(**row[3]) if row[3] else None
+        return StoredFile(row[0], row[1], row[2], column_map, row[4], row[5])
+
     def invoice_from(self, file_id: int, position: int) -> Invoice | None:
         """The invoice one document became, if it was loaded."""
         row = self.conn.execute(
-            """SELECT invoice_id FROM documents
+            """SELECT invoice_id FROM current_documents
                WHERE file_id = %s AND position = %s AND invoice_id IS NOT NULL""",
             (file_id, position),
         ).fetchone()
@@ -182,32 +297,40 @@ class Store:
 
     def outcome_counts(self) -> list[tuple[str, int]]:
         rows = self.conn.execute(
-            "SELECT outcome, count(*) FROM documents GROUP BY outcome ORDER BY count(*) DESC, 1"
+            """SELECT outcome, count(*) FROM current_documents
+               GROUP BY outcome ORDER BY count(*) DESC, 1"""
         )
         return [(outcome, count) for outcome, count in rows]
 
     def reason_counts(self) -> list[tuple[str, int]]:
         rows = self.conn.execute(
             """SELECT reason ->> 'code', count(*)
-               FROM documents, jsonb_array_elements(reasons) AS reason
+               FROM current_documents, jsonb_array_elements(reasons) AS reason
                GROUP BY 1 ORDER BY count(*) DESC, 1"""
         )
         return [(code, count) for code, count in rows]
 
     # Writing
 
-    def save_file(self, data: bytes, name: str, carrier_id: str) -> int:
+    def save_file(
+        self, data: bytes, name: str, carrier_id: str, column_map: ColumnMap | None
+    ) -> int:
         name = name.encode("utf-8", "replace").decode()  # file names need not be real text
         fingerprint = hashlib.sha256(data).hexdigest()
         self.conn.execute(
             "INSERT INTO originals VALUES (%s, %s) ON CONFLICT DO NOTHING", (fingerprint, data)
         )
         return self._one_number(
-            "INSERT INTO files (name, carrier_id, fingerprint) VALUES (%s, %s, %s) RETURNING id",
-            (name, carrier_id, fingerprint),
+            """INSERT INTO files (name, carrier_id, fingerprint, column_map)
+               VALUES (%s, %s, %s, %s) RETURNING id""",
+            (name, carrier_id, fingerprint, _map_json(column_map)),
         )
 
-    def save_invoice(self, invoice: Invoice) -> int:
+    def save_invoice(self, invoice: Invoice, replaces: int | None = None) -> int:
+        if replaces is not None:
+            # Only one invoice per number may be active, so the first steps aside before the
+            # new one exists. It points at itself until there is an id to point at.
+            self._replace(replaces, by=replaces)
         invoice_id = self._one_number(
             """INSERT INTO invoices (carrier_id, number, number_key, issued_on, currency,
                                      subtotal, tax, total, bank_account)
@@ -230,7 +353,12 @@ class Store:
                 "INSERT INTO invoice_lines VALUES (%s, %s, %s, %s, %s, %s)",
                 (invoice_id, position, line.shipment_ref, key, line.description, line.amount),
             )
+        if replaces is not None:
+            self._replace(replaces, by=invoice_id)
         return invoice_id
+
+    def _replace(self, invoice_id: int, by: int) -> None:
+        self.conn.execute("UPDATE invoices SET replaced_by = %s WHERE id = %s", (by, invoice_id))
 
     def save_document(
         self, file_id: int, position: int, reading: Reading, decision: Decision
@@ -239,18 +367,58 @@ class Store:
         loaded = decision.outcome == "loaded"
         invoice_id = self.save_invoice(reading.invoice) if loaded else None
         self.conn.execute(
-            """INSERT INTO documents (file_id, position, outcome, reasons, was_read,
+            """INSERT INTO documents (attempt, file_id, position, outcome, reasons, was_read,
                                       invoice_id, duplicate_of)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+               VALUES ((SELECT attempt FROM files WHERE id = %s), %s, %s, %s, %s, %s, %s, %s)""",
             (
+                file_id,
                 file_id,
                 position,
                 decision.outcome,
                 Jsonb([asdict(reason) for reason in decision.reasons]),
-                Jsonb(asdict(reading.invoice), dumps=_dump_exactly),
+                Jsonb(as_json(reading.invoice)),
                 invoice_id,
                 decision.duplicate_of,
             ),
+        )
+
+    def finish_document(
+        self,
+        document_id: int,
+        outcome: str,
+        invoice_id: int | None = None,
+        duplicate_of: int | None = None,
+    ) -> None:
+        self.conn.execute(
+            "UPDATE documents SET outcome = %s, invoice_id = %s, duplicate_of = %s WHERE id = %s",
+            (outcome, invoice_id, duplicate_of, document_id),
+        )
+
+    def save_decision(
+        self,
+        document_id: int,
+        action: str,
+        changes: list[dict[str, Any]],
+        accepted: Iterable[Reason],
+        note: str,
+    ) -> None:
+        self.conn.execute(
+            """INSERT INTO decisions (document_id, action, changes, accepted, note)
+               VALUES (%s, %s, %s, %s, %s)""",
+            (
+                document_id,
+                action,
+                Jsonb(changes),
+                Jsonb([asdict(reason) for reason in accepted]),
+                note,
+            ),
+        )
+
+    def start_attempt(self, file_id: int, carrier_id: str, column_map: ColumnMap | None) -> None:
+        self.conn.execute(
+            """UPDATE files SET attempt = attempt + 1, carrier_id = %s, column_map = %s
+               WHERE id = %s""",
+            (carrier_id, _map_json(column_map), file_id),
         )
 
     def _one_number(self, query: Any, values: tuple[Any, ...]) -> int:
@@ -259,6 +427,39 @@ class Store:
         return int(row[0])
 
 
-def _dump_exactly(value: Any) -> str:
+def _map_json(column_map: ColumnMap | None) -> Jsonb | None:
+    return Jsonb(asdict(column_map)) if column_map else None
+
+
+def as_json(invoice: Invoice) -> dict[str, Any]:
     """Amounts and dates become text, because a JSON number could lose cents."""
-    return json.dumps(value, default=str)
+    plain: dict[str, Any] = json.loads(json.dumps(asdict(invoice), default=str))
+    return plain
+
+
+def _from_json(value: dict[str, Any]) -> Invoice:
+    def amount(text: str | None) -> Decimal | None:
+        return None if text is None else Decimal(text)
+
+    lines = tuple(
+        Line(line["shipment_ref"], line["description"], amount(line["amount"]))
+        for line in value["lines"]
+    )
+    return Invoice(
+        carrier_id=value["carrier_id"],
+        number=value["number"],
+        issued_on=date.fromisoformat(value["issued_on"]) if value["issued_on"] else None,
+        currency=value["currency"],
+        lines=lines,
+        subtotal=amount(value["subtotal"]),
+        tax=amount(value["tax"]),
+        total=amount(value["total"]),
+        bank_account=value["bank_account"],
+    )
+
+
+def _document(row: tuple[Any, ...]) -> StoredDocument:
+    values = list(row)
+    values[9] = tuple(Reason(**reason) for reason in row[9])
+    values[10] = _from_json(row[10])
+    return StoredDocument(*values)

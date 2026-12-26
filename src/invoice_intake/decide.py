@@ -35,8 +35,8 @@ def decide(reading: Reading, reasons: list[Reason], earlier: Earlier | None) -> 
             # Reasons such as "already billed" only echo the first copy, so they are left out.
             return Decision("duplicate", (), earlier.invoice_id)
         message = (
-            f"We already have invoice {earlier.invoice.number} from this carrier, "
-            "and this one does not match it."
+            f"We already have invoice {earlier.invoice.number} from this carrier "
+            f"(record {earlier.invoice_id}), and this one does not match it."
         )
         found.append(reason("same_number_different_content", message, "number"))
 

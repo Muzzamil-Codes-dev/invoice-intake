@@ -12,9 +12,12 @@ from invoice_intake.model import (
     Line,
     Reading,
     Reason,
+    SourceRow,
     amount_field,
+    description_field,
     nothing_read,
     reason,
+    shipment_field,
 )
 from invoice_intake.values import (
     BadValue,
@@ -58,13 +61,13 @@ class Unreadable(ValueError):
 
 
 def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
-    if _is_utf8_by_surprise(data, map.encoding):
+    if _is_in_another_encoding(data, map.encoding):
         message = "The text is saved in another way than usual, so its letters would be garbled."
         return [nothing_read(carrier_id, reason("no_column_map", message))]
-    rows = _rows(_text(data, map.encoding), map.delimiter)
+    rows = split_rows(decode(data, map.encoding), map.delimiter)
     if len(rows) < 2:
         raise Unreadable("empty_file", "The file has no invoice rows in it.")
-    header = [name.strip().casefold() for name in rows[0]]
+    header = [name.strip().casefold() for name in rows[0].cells]
 
     for column in map.columns.values():
         found = header.count(column.casefold())
@@ -80,18 +83,31 @@ def read_csv(data: bytes, carrier_id: str, map: ColumnMap) -> list[Reading]:
     ]
 
 
-def _is_utf8_by_surprise(data: bytes, encoding: str) -> bool:
-    """Windows encodings accept UTF-8 without complaint and turn "ü" into "Ã¼"."""
-    if encoding.lower().startswith("utf") or data.isascii() or data.startswith(UTF8_MARK):
+def read_header(data: bytes, map: ColumnMap) -> list[str]:
+    """The column names as the carrier wrote them."""
+    rows = split_rows(decode(data, map.encoding), map.delimiter)
+    return [name.strip() for name in rows[0].cells] if rows else []
+
+
+def _is_in_another_encoding(data: bytes, encoding: str) -> bool:
+    """Text with letters such as "ü" that was saved as Windows text instead of UTF-8, or the
+    other way round. Windows encodings accept UTF-8 without complaint and give "Ã¼"."""
+    if data.isascii() or data.startswith(UTF8_MARK) or encoding.lower().startswith("utf-16"):
         return False
+    if encoding.lower().startswith("utf"):
+        return not _decodes(data, "utf-8") and _decodes(data, "cp1252") and b"\0" not in data
+    return _decodes(data, "utf-8")
+
+
+def _decodes(data: bytes, encoding: str) -> bool:
     try:
-        data.decode("utf-8")
+        data.decode(encoding)
     except UnicodeDecodeError:
         return False
     return True
 
 
-def _text(data: bytes, encoding: str) -> str:
+def decode(data: bytes, encoding: str) -> str:
     if data.startswith(UTF8_MARK):
         encoding = "utf-8-sig"
     try:
@@ -103,8 +119,8 @@ def _text(data: bytes, encoding: str) -> str:
     return text
 
 
-def _rows(text: str, delimiter: str) -> list[list[str]]:
-    """Every row with something in it."""
+def split_rows(text: str, delimiter: str) -> list[SourceRow]:
+    """Every row with something in it, still numbered as in the file."""
     try:
         rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True))
     except csv.Error as error:
@@ -114,15 +130,19 @@ def _rows(text: str, delimiter: str) -> list[list[str]]:
         # Two stray quotes can turn all the invoices between them into one long cell.
         message = "A cell runs over several lines, which usually means a stray quote mark."
         raise Unreadable("unreadable_file", message)
-    return [row for row in rows if any(cell.strip() for cell in row)]
+    return [
+        SourceRow(number, tuple(row))
+        for number, row in enumerate(rows, start=1)
+        if any(cell.strip() for cell in row)
+    ]
 
 
-def _groups(rows: list[list[str]], positions: dict[str, int]) -> list[list[list[str]]]:
+def _groups(rows: list[SourceRow], positions: dict[str, int]) -> list[list[SourceRow]]:
     """Rows with the same invoice number, in file order. A row without one stands alone."""
-    groups: list[list[list[str]]] = []
-    by_number: dict[str, list[list[str]]] = {}
+    groups: list[list[SourceRow]] = []
+    by_number: dict[str, list[SourceRow]] = {}
     for row in rows:
-        key = number_key(_cell(row, positions.get("number")))
+        key = number_key(_cell(row.cells, positions.get("number")))
         if key in by_number:
             by_number[key].append(row)
             continue
@@ -133,12 +153,12 @@ def _groups(rows: list[list[str]], positions: dict[str, int]) -> list[list[list[
     return groups
 
 
-def _cell(row: list[str], position: int | None) -> str:
+def _cell(row: tuple[str, ...], position: int | None) -> str:
     return row[position].strip() if position is not None and position < len(row) else ""
 
 
 def _reading(
-    group: list[list[str]],
+    group: list[SourceRow],
     header: list[str],
     positions: dict[str, int],
     carrier_id: str,
@@ -146,7 +166,8 @@ def _reading(
 ) -> Reading:
     problems: list[Reason] = []
     rows: list[Row] = []
-    for line_number, row in enumerate(group, start=1):
+    for line_number, source_row in enumerate(group, start=1):
+        row = source_row.cells
         too_many = any(cell.strip() for cell in row[len(header) :])
         if too_many or len(row) < len(header):
             # A missing or extra comma moved the values into the wrong columns. Trust none.
@@ -186,7 +207,7 @@ def _reading(
             return None
         return values[0] if values else None
 
-    currency = shared("currency", _currency)
+    currency = shared("currency", parse_currency)
 
     def money(text: str) -> Decimal:
         if currency and symbol_disagrees(text, currency):
@@ -216,10 +237,38 @@ def _reading(
         total=shared("total", money),
         bank_account=shared("bank_account", str),
     )
-    return Reading(invoice, tuple(problems))
+    return Reading(invoice, tuple(problems), tuple(group), _sources(group, rows, positions))
 
 
-def _currency(text: str) -> str:
+def _sources(
+    group: list[SourceRow], rows: list[Row], positions: dict[str, int]
+) -> dict[str, tuple[int, int]]:
+    """Where to look for each field. Columns are counted from 1."""
+    sources: dict[str, tuple[int, int]] = {}
+    for field in LABELS:
+        places = [
+            (bool(row[field]), source_row.number)
+            for source_row, row in zip(group, rows, strict=True)
+            if field in row and field in positions
+        ]
+        if places:
+            # The first row that has a value, or the first blank one if none does.
+            row_number = next((number for filled, number in places if filled), places[0][1])
+            sources[field] = (row_number, positions[field] + 1)
+
+    for line_number, (source_row, row) in enumerate(zip(group, rows, strict=True), start=1):
+        names = {
+            "shipment_ref": shipment_field(line_number),
+            "description": description_field(line_number),
+            "amount": amount_field(line_number),
+        }
+        for field, name in names.items():
+            if field in row:
+                sources[name] = (source_row.number, positions[field] + 1)
+    return sources
+
+
+def parse_currency(text: str) -> str:
     code = text.upper()
     if len(code) != 3 or not code.isascii() or not code.isalpha():
         raise BadValue("bad_value", "is not a currency code such as EUR.")

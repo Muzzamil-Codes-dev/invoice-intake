@@ -7,7 +7,7 @@ from decimal import Decimal
 from psycopg.pq import TransactionStatus
 
 from invoice_intake.checks import PRICE_TOLERANCE, check
-from invoice_intake.csv_reader import Unreadable, read_csv
+from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
 from invoice_intake.decide import decide
 from invoice_intake.model import Decision, Reading, nothing_read, reason
 from invoice_intake.store import Connection, Store
@@ -35,24 +35,39 @@ def load_file(
     with conn.transaction():
         store = Store(conn)
         carrier_known = store.lock_carrier(carrier_id)
-        file_id = store.save_file(data, name, carrier_id)
-        readings = _read(store, data, carrier_id, carrier_known)
+        column_map = store.column_map(carrier_id)
+        file_id = store.save_file(data, name, carrier_id, column_map)
+        return record(store, file_id, carrier_id, carrier_known, column_map, data, today, tolerance)
 
-        decisions = []
-        for position, reading in enumerate(readings, start=1):
-            # Decided one at a time, so the second invoice in a file sees the first as loaded.
-            decision = _decide(store, reading, carrier_id, today, tolerance)
-            store.save_document(file_id, position, reading, decision)
-            decisions.append(decision)
 
+def record(
+    store: Store,
+    file_id: int,
+    carrier_id: str,
+    carrier_known: bool,
+    column_map: ColumnMap | None,
+    data: bytes,
+    today: date,
+    tolerance: Decimal,
+) -> FileResult:
+    """Read a stored file and record what happens to each document. Needs a transaction."""
+    readings = read(data, carrier_id, carrier_known, column_map)
+    decisions = []
+    for position, reading in enumerate(readings, start=1):
+        # Decided one at a time, so the second invoice in a file sees the first as loaded.
+        decision = judge(store, reading, carrier_id, today, tolerance)
+        store.save_document(file_id, position, reading, decision)
+        decisions.append(decision)
     return FileResult(file_id, decisions, [reading.invoice.number for reading in readings])
 
 
-def _read(store: Store, data: bytes, carrier_id: str, carrier_known: bool) -> list[Reading]:
+def read(
+    data: bytes, carrier_id: str, carrier_known: bool, column_map: ColumnMap | None
+) -> list[Reading]:
+    """Every document in the file. A file that cannot be read is one document with the reason."""
     if not carrier_known:
         message = f'"{carrier_id}" is not a carrier we know.'
         return [nothing_read(carrier_id, reason("carrier_unknown", message, "carrier"))]
-    column_map = store.column_map(carrier_id)
     if column_map is None:
         message = "Nobody has set up how to read this carrier's files yet."
         return [nothing_read(carrier_id, reason("no_column_map", message))]
@@ -62,9 +77,10 @@ def _read(store: Store, data: bytes, carrier_id: str, carrier_known: bool) -> li
         return [nothing_read(carrier_id, reason(error.code, error.message))]
 
 
-def _decide(
+def judge(
     store: Store, reading: Reading, carrier_id: str, today: date, tolerance: Decimal
 ) -> Decision:
+    """Check one document against what the database knows now, and decide."""
     invoice = reading.invoice
     if not invoice.lines:  # the whole file stopped, so there is no invoice to check
         return decide(reading, [], None)

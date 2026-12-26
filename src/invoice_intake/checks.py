@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from invoice_intake.model import Invoice, Line, Reason, amount_field, reason
+from invoice_intake.model import Invoice, Line, Reason, amount_field, reason, shipment_field
 from invoice_intake.values import number_key
 
 PRICE_TOLERANCE = Decimal("0.50")
@@ -72,7 +72,7 @@ def _missing_fields(invoice: Invoice) -> list[Reason]:
         missing.append(("lines", "The invoice has no lines."))
     for n, line in enumerate(invoice.lines, start=1):
         if not shipment_key(line.shipment_ref or ""):
-            missing.append((_shipment_field(n), f"Line {n} has no shipment number."))
+            missing.append((shipment_field(n), f"Line {n} has no shipment number."))
         if line.amount is None:
             missing.append((amount_field(n), f"Line {n} has no amount."))
     return [reason("missing_field", message, field) for field, message in missing]
@@ -122,18 +122,18 @@ def _shipments(invoice: Invoice, ref: Reference, tolerance: Decimal) -> list[Rea
         shipment = ref.shipments.get(key)
         if shipment and shipment.carrier_id != invoice.carrier_id:
             message = f"Shipment {key} on line {n} does not belong to this carrier."
-            reasons.append(reason("shipment_of_other_carrier", message, _shipment_field(n)))
+            reasons.append(reason("shipment_of_other_carrier", message, shipment_field(n)))
             continue
 
         if shipment is None:
             message = f"We have no shipment {key}, which is on line {n}."
-            reasons.append(reason("shipment_unknown", message, _shipment_field(n)))
+            reasons.append(reason("shipment_unknown", message, shipment_field(n)))
         if key in seen:
             message = f"Shipment {key} is on this invoice more than once, again on line {n}."
-            reasons.append(reason("shipment_already_billed", message, _shipment_field(n)))
+            reasons.append(reason("shipment_already_billed", message, shipment_field(n)))
         elif shipment and shipment.billed_by is not None:
             message = f"Shipment {key} on line {n} was already billed on another invoice."
-            reasons.append(reason("shipment_already_billed", message, _shipment_field(n)))
+            reasons.append(reason("shipment_already_billed", message, shipment_field(n)))
         seen.add(key)
 
         if shipment:
@@ -154,10 +154,6 @@ def _price(
         f"is {_money(shipment.agreed_price)} {shipment.currency}."
     )
     return [reason("price_differs", message, amount_field(n))]
-
-
-def _shipment_field(line_number: int) -> str:
-    return f"line {line_number} shipment"
 
 
 def _money(amount: Decimal) -> str:

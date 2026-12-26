@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
+from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv, read_header
 from invoice_intake.model import Reading
 
 COLUMNS = {
@@ -203,3 +203,42 @@ def test_a_bad_value_says_where_it_is() -> None:
         "The amount on line 1 is not an amount we can read safely.",
         "The subtotal is not an amount we can read safely.",
     ]
+
+
+def test_each_value_says_which_row_and_column_it_came_from() -> None:
+    b_without_total = ROW_B.replace("60.00", "")
+    second_b_row = "B-1,,,S3,Fuel,5.00,,,60.00,\n"
+    first, second = read(HEADER + b_without_total + "\n" + ROW_A + second_b_row)
+    assert [row.number for row in first.rows] == [2, 5]
+    assert first.rows[1].cells[3] == "S3"
+    assert [row.number for row in second.rows] == [4]
+    # The header is row 1 and the first column is column 1, as in a spreadsheet.
+    assert first.sources["number"] == (2, 1)
+    assert first.sources["total"] == (5, 9)
+    assert first.sources["line 2 amount"] == (5, 6)
+    assert first.sources["line 2 shipment"] == (5, 4)
+    assert second.sources["line 1 description"] == (4, 5)
+
+
+def test_a_blank_cell_still_has_a_place_but_a_missing_column_does_not() -> None:
+    columns = {field: name for field, name in COLUMNS.items() if field != "bank_account"}
+    column_map = ColumnMap(columns, "dmy", ".", ",", "utf-8")
+    [reading] = read(HEADER + ROW_A.replace("20.00,", ",", 1), column_map)
+    assert reading.invoice.tax is None
+    assert reading.sources["tax"] == (2, 8)
+    assert "bank_account" not in reading.sources
+
+
+def test_a_row_with_shifted_columns_has_no_places_except_its_number() -> None:
+    [reading] = read(HEADER + ROW_A.replace("20.00,", "", 1))
+    assert reading.sources == {"number": (2, 1)}
+
+
+def test_the_header_as_written() -> None:
+    assert read_header((HEADER + ROW_A).encode(), PLAIN) == HEADER.strip().split(",")
+
+
+def test_windows_text_from_a_carrier_saved_as_utf8_can_be_put_right_by_a_person() -> None:
+    data = (HEADER + ROW_A.replace("Freight", "München")).encode("cp1252")
+    [reading] = read_csv(data, "acme", PLAIN)
+    assert codes(reading) == ["no_column_map"]
