@@ -459,6 +459,7 @@ def _from_json(value: dict[str, Any]) -> Invoice:
 
 
 def _document(row: tuple[Any, ...]) -> StoredDocument:
-    reasons = tuple(Reason(**reason) for reason in row[9])
-    values = (*row[:9], reasons, _from_json(row[10]), row[11])
+    values = list(row)
+    values[9] = tuple(Reason(**reason) for reason in row[9])
+    values[10] = _from_json(row[10])
     return StoredDocument(*values)
