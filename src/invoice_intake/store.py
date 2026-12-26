@@ -166,6 +166,15 @@ class Store:
             bank_account=bank_account,
         )
 
+    def invoice_from(self, file_id: int, position: int) -> Invoice | None:
+        """The invoice one document became, if it was loaded."""
+        row = self.conn.execute(
+            """SELECT invoice_id FROM documents
+               WHERE file_id = %s AND position = %s AND invoice_id IS NOT NULL""",
+            (file_id, position),
+        ).fetchone()
+        return self.invoice(row[0]) if row else None
+
     def file_count(self) -> int:
         return self._one_number("SELECT count(*) FROM files", ())
 
