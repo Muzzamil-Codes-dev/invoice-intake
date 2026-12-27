@@ -70,7 +70,9 @@ def _run(options: argparse.Namespace) -> int:
             return _load(conn, options.carrier, options.files)
         if options.command == "status":
             return _status(conn)
-        Store(conn).outcome_counts()  # fails here, not in the browser, if setup is not done
+        # These fail here, not in the browser, if setup is not done or not up to date.
+        Store(conn).outcome_counts()
+        Store(conn).newest_suggestions([])
     return _serve(url, options.port)
 
 

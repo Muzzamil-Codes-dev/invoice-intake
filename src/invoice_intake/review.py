@@ -20,9 +20,18 @@ from invoice_intake.model import (
     description_field,
     shipment_field,
 )
-from invoice_intake.store import Connection, SavedDecision, Store, StoredDocument, as_json
+from invoice_intake.store import (
+    Connection,
+    SavedDecision,
+    Store,
+    StoredDocument,
+    StoredFile,
+    Suggestion,
+    as_json,
+)
 
 LAYOUT_CODES = {"no_column_map", "carrier_unknown"}
+BANK_CODES = {"bank_changed", "bank_unread"}
 REQUIRED_COLUMNS = {
     "number",
     "issued_on",
@@ -66,6 +75,7 @@ class Detail:
     rows: tuple[SourceRow, ...] = ()
     sources: dict[str, tuple[int, int]] = field(default_factory=dict)
     decisions: list[SavedDecision] = field(default_factory=list)
+    suggestion: Suggestion | None = None
 
     @property
     def outcome(self) -> str:
@@ -123,6 +133,42 @@ def field_values(invoice: Invoice) -> Values:
 # Looking
 
 
+def waiting_list(
+    conn: Connection, today: date, tolerance: Decimal = PRICE_TOLERANCE
+) -> list[tuple[StoredDocument, bool]]:
+    """Everything that waits, oldest first, and whether opening it now shows a suggestion."""
+    with conn.transaction():
+        store = Store(conn)
+        documents = store.waiting()
+        suggestions = store.newest_suggestions([document.id for document in documents])
+        files: dict[int, list[Reading]] = {}  # each is read once, however many invoices it has
+
+        def is_shown(document: StoredDocument) -> bool:
+            if document.id not in suggestions:
+                return False
+            if document.file_id not in files:
+                files[document.file_id] = _read_file(store, store.file(document.file_id))
+            reading = _same_reading(document, files[document.file_id])
+            reasons = (
+                _judge(store, document, reading, today, tolerance).reasons if reading else None
+            )
+            return _may_show(suggestions[document.id], reasons)
+
+        return [(document, is_shown(document)) for document in documents]
+
+
+def _may_show(suggestion: Suggestion, reasons: tuple[Reason, ...] | None) -> bool:
+    """`reasons` are the ones now, or None if the original no longer reads the same."""
+    if suggestion.action == "reject":
+        return True
+    return reasons is not None and may_show_accept(reasons)
+
+
+def may_show_accept(reasons: Iterable[Reason]) -> bool:
+    """Bank details, and what has to be corrected, always start with a person."""
+    return all(item.may_accept and item.code not in BANK_CODES for item in reasons)
+
+
 def look(
     conn: Connection, document_id: int, today: date, tolerance: Decimal = PRICE_TOLERANCE
 ) -> Detail:
@@ -151,6 +197,13 @@ def look(
                     if change["field"] in values
                 }
 
+        # The newest one or none. An older one never takes its place.
+        suggestion = (
+            store.newest_suggestions([document_id]).get(document_id) if document.waiting else None
+        )
+        if suggestion and not _may_show(suggestion, reasons if reading else None):
+            suggestion = None
+
         return Detail(
             document=document,
             values=values,
@@ -167,6 +220,7 @@ def look(
             rows=reading.rows if reading else (),
             sources=reading.sources if reading else {},
             decisions=decisions,
+            suggestion=suggestion,
         )
 
 
@@ -194,8 +248,15 @@ def _read_same(store: Store, document: StoredDocument) -> Reading | None:
     file = store.file(document.file_id)
     if file.attempt != document.attempt:
         return None
+    return _same_reading(document, _read_file(store, file))
+
+
+def _read_file(store: Store, file: StoredFile) -> list[Reading]:
     known = store.reference_for(file.carrier_id, []).carrier_known
-    readings = read(file.content, file.carrier_id, known, file.column_map)
+    return read(file.content, file.carrier_id, known, file.column_map)
+
+
+def _same_reading(document: StoredDocument, readings: list[Reading]) -> Reading | None:
     if document.position > len(readings):
         return None
     reading = readings[document.position - 1]

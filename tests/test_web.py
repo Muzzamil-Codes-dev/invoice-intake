@@ -68,3 +68,13 @@ def test_serve_before_setup(
     conn.execute("ALTER TABLE files DROP COLUMN attempt")
     assert cli.main(["serve"]) == 1
     assert "setup-demo" in capsys.readouterr().err
+
+
+def test_serve_after_an_update_without_setup(
+    conn: Connection, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("INVOICE_INTAKE_DATABASE_URL", TEST_URL)
+    monkeypatch.setattr(uvicorn, "run", lambda *_, **__: None)
+    conn.execute("DROP SCHEMA assistant CASCADE")
+    assert cli.main(["serve"]) == 1
+    assert "setup-demo" in capsys.readouterr().err

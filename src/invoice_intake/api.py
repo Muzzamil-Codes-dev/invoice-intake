@@ -24,7 +24,7 @@ from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.intake import FileResult, load_file
 from invoice_intake.model import Reading, Reason
 from invoice_intake.review import BadInput, Conflict, Detail
-from invoice_intake.store import Connection, Store, StoredDocument, connect
+from invoice_intake.store import Connection, Store, StoredDocument, Suggestion, connect
 
 LARGEST_FILE = 5 * 1024 * 1024
 OUTCOMES = ("loaded", "needs_person", "duplicate", "rejected")
@@ -146,7 +146,8 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
 
     @app.get("/api/documents")
     def waiting(conn: Conn) -> Json:
-        return {"documents": [_listed(document) for document in Store(conn).waiting()]}
+        found = review.waiting_list(conn, _today(), tolerance)
+        return {"documents": [_listed(document, has) for document, has in found]}
 
     @app.get("/api/documents/{document_id}")
     def document(conn: Conn, document_id: Id) -> Json:
@@ -249,7 +250,7 @@ def _file_result(conn: Connection, result: FileResult) -> Json:
     }
 
 
-def _listed(document: StoredDocument) -> Json:
+def _listed(document: StoredDocument, has_suggestion: bool) -> Json:
     invoice = document.was_read
     return {
         "id": document.id,
@@ -260,6 +261,7 @@ def _listed(document: StoredDocument) -> Json:
         "file_name": document.file_name,
         "received_at": _utc(document.received_at),
         "reasons": _reasons(document.reasons),
+        "has_suggestion": has_suggestion,
     }
 
 
@@ -287,7 +289,12 @@ def _detail(detail: Detail) -> Json:
             {**asdict(decision), "decided_at": _utc(decision.decided_at)}
             for decision in detail.decisions
         ],
+        "suggestion": _suggestion(detail.suggestion),
     }
+
+
+def _suggestion(suggestion: Suggestion | None) -> Json | None:
+    return {**asdict(suggestion), "at": _utc(suggestion.at)} if suggestion else None
 
 
 def _previewed(reading: Reading) -> Json:

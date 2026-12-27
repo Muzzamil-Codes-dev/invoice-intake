@@ -90,6 +90,16 @@ class SavedDecision:
     decided_at: datetime
 
 
+@dataclass(frozen=True)
+class Suggestion:
+    """What an assistant suggested. Its text can come from anyone, so it is only ever shown."""
+
+    action: str
+    why: str
+    by: str  # the person who asked the assistant
+    at: datetime
+
+
 LAYOUT_ID = "md5(concat_ws('|', columns, date_order, decimal_mark, delimiter, encoding))"
 
 DOCUMENTS = """
@@ -291,6 +301,16 @@ class Store:
             (document_id,),
         )
         return [SavedDecision(*row) for row in rows]
+
+    def newest_suggestions(self, document_ids: list[int]) -> dict[int, Suggestion]:
+        """The last one for each document that has any, by document id."""
+        rows = self.conn.execute(
+            """SELECT DISTINCT ON (document_id) document_id, action, why, person_name, suggested_at
+               FROM assistant.suggestions WHERE document_id = ANY(%s)
+               ORDER BY document_id, id DESC""",
+            (document_ids,),
+        )
+        return {row[0]: Suggestion(*row[1:]) for row in rows}
 
     def outcomes_by_carrier(self) -> list[tuple[str, str | None, str, int]]:
         """Carrier id, name, outcome and count."""

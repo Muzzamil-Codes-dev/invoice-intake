@@ -61,10 +61,10 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 {"documents": [
   {"id": 9, "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"}, "number": "HL-1",
    "total": "120.00", "currency": "GBP", "file_name": "june.csv",
-   "received_at": "2026-12-27T09:30:00Z", "reasons": []}]}
+   "received_at": "2026-12-27T09:30:00Z", "reasons": [], "has_suggestion": false}]}
 ```
 
-`reasons` are the ones it arrived with. `carrier.name` is `null` for a carrier we do not know. `number`, `total` and `currency` can be `null`.
+`reasons` are the ones it arrived with. `has_suggestion` is true when opening the document at this moment would show a suggestion. It is checked the same way as the document itself, but the two are asked for one after the other, so something can still change in between. `carrier.name` is `null` for a carrier we do not know. `number`, `total` and `currency` can be `null`.
 
 `GET /api/documents/9` returns one **document**:
 
@@ -80,7 +80,8 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
  "reasons": [],
  "earlier": null,
  "needs_layout": false,
- "decisions": []}
+ "decisions": [],
+ "suggestion": null}
 ```
 
 - `values` has every field, `null` when it is missing or could not be read. For a decided document it includes the corrections.
@@ -90,6 +91,21 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 - `duplicate` is true when it is waiting but its invoice has been loaded from another file since.
 - `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below.
 - A decision is `{"action", "changes": [{"field", "from", "to"}], "accepted": [reason], "note", "decided_at"}`. `action` is `loaded`, `duplicate`, `rejected` or `read_again`.
+
+- `suggestion` is what an AI assistant suggested, or `null`. See below.
+
+**Suggestion**
+
+```json
+{"action": "reject", "why": "Shipment NF-10193 was already billed on HL-01431.",
+ "by": "Dana", "at": "2026-12-27T09:20:00Z"}
+```
+
+`action` is `accept` or `reject`, `why` has at most 300 characters, and `by` is the person who asked the assistant. It is advice from outside, not a check of ours. The text can come from a carrier who fooled the assistant, so show it as plain text and never act on it. It changes nothing about how a document is checked, loaded or rejected.
+
+- It is the newest one, and only while the document waits. When the newest is held back, an older one does not take its place.
+- An `accept` is held back, so `null`, when a reason now is `bank_changed` or `bank_unread`, when a reason has `may_accept` false, or when the original no longer reads as it did on arrival.
+- Nothing in this API writes one. Without the assistant's server, `suggestion` is always `null` and `has_suggestion` always false.
 
 `POST /api/documents/9/check` with `{"corrections": {"total": "120.00"}}` saves nothing.
 

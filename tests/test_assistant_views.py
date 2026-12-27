@@ -143,7 +143,7 @@ def accept(
     conn: Connection, document_id: int, corrections: dict[str, str] | None = None
 ) -> int | None:
     """Load a waiting document with every reason that is left accepted. Returns the invoice."""
-    if look(conn, document_id, TODAY).document.waiting:
+    if Store(conn).document(document_id).waiting:
         typed = corrections or {}
         checked = check_corrections(conn, document_id, typed, TODAY)
         left = [
