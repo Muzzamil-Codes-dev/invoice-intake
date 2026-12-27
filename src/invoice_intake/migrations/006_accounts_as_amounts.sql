@@ -21,6 +21,10 @@ RETURN assistant.holds_known_account(written, accounts)
 -- An amount has only digits, so it is only compared with the accounts that have only digits. Those
 -- get a list of their own, "numbers", because comparing with all of them takes too long.
 
+-- Not one like 00000001, which people type when they have none. Nearly every amount would hold it.
+CREATE FUNCTION assistant.fits_an_amount(account text) RETURNS boolean IMMUTABLE
+RETURN account !~ '[A-Z]' AND length(ltrim(account, '0')) >= 5;
+
 CREATE OR REPLACE VIEW assistant.accounts_known_everywhere AS
     WITH known AS (
         -- Only the long number, because people leave out the letters in front. A text with the
@@ -36,7 +40,7 @@ CREATE OR REPLACE VIEW assistant.accounts_known_everywhere AS
     ), listed AS MATERIALIZED (
         SELECT coalesce(array_agg('%' || account || '%'), '{}') AS accounts,
                coalesce(array_agg('%' || account || '%')
-                        FILTER (WHERE account !~ '[A-Z]'), '{}') AS numbers
+                        FILTER (WHERE assistant.fits_an_amount(account)), '{}') AS numbers
         FROM known WHERE assistant.is_account(account)
     )
     SELECT accounts, numbers FROM listed;
@@ -56,7 +60,7 @@ CREATE OR REPLACE VIEW assistant.accounts_sent_by_carrier AS
     ), listed AS MATERIALIZED (
         SELECT carrier_id, array_agg('%' || account || '%') AS accounts,
                array_agg('%' || account || '%')
-                   FILTER (WHERE account !~ '[A-Z]') AS numbers
+                   FILTER (WHERE assistant.fits_an_amount(account)) AS numbers
         FROM sent WHERE assistant.is_account(account) GROUP BY carrier_id
     )
     SELECT carrier_id, accounts, numbers FROM listed;

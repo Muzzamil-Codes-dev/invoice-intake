@@ -562,6 +562,16 @@ def test_an_account_typed_as_an_amount_never_comes_out(
     assert (three["subtotal"], three["tax"], three["total"]) == (None, None, None)
 
 
+@pytest.mark.parametrize("account", ["00000000", "00000001", "00001234"])
+def test_an_account_of_almost_only_zeros_hides_no_amounts(
+    ready: Connection, assistant: Assistant, account: str
+) -> None:
+    """People type these when they have none. Nearly every amount would hold one."""
+    Store(ready).save_carrier("third", "Third", account, LAYOUT)
+    document_id = send(ready, line("A-1", "A1", amount="1234.00"))
+    assert assistant.document(document_id)["total"] == Decimal("1234.00")
+
+
 def test_an_account_with_accents_is_still_that_account(
     ready: Connection, assistant: Assistant
 ) -> None:
