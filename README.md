@@ -50,7 +50,7 @@ uv sync
 uv run invoice-intake setup-demo
 ```
 
-This creates a database called `invoice_intake` with made-up carriers and shipments. After an update, run it again: it adds the new tables and keeps your invoices. Then build the page and start it.
+This creates a database called `invoice_intake` with made-up carriers and shipments. After an update, run it again: it adds the new tables and keeps your invoices. It also puts back the made-up carriers with their layouts, bank details and shipment prices, so a layout you changed in the page is lost. Then build the page and start it.
 
 ```bash
 npm --prefix frontend ci
