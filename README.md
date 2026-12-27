@@ -127,6 +127,7 @@ Fixing the first one changed the right answers for two of the test documents. A 
 - The list of waiting invoices groups them by what stopped them on arrival. Opening one shows the reasons as they are now.
 - The page was checked in one browser, at desktop and phone width. Nobody has tried it with a screen reader yet.
 - A cell with a line break in it stops the whole file, even when the carrier meant it.
+- A misplaced comma can push new bank details into another column, and most of those rows are stopped. A few look exactly like an invoice without bank details, and those load without a warning. The account on file does not change.
 
 ## How it stays safe
 
