@@ -260,8 +260,16 @@ WITH_NOTES = HEADER.replace("\n", ",Notes\n")  # a last column that nobody uses
 def test_a_shift_that_ends_in_a_blank_column_is_noticed(row: str) -> None:
     [reading] = read(WITH_NOTES + row)
     assert [problem.field for problem in reading.problems] == ["columns"]
-    assert reading.problems[0].message == "Line 1 has more values than the file has columns."
+    assert reading.problems[0].message == (
+        "Line 1 has a value that cannot be read or is in the wrong column."
+    )
     assert reading.invoice.lines[0].shipment_ref is None
+
+
+def test_values_after_the_last_column_are_named_as_too_many() -> None:
+    [reading] = read(HEADER + ROW_A.replace("\n", ",more\n"))
+    message = "Line 1 has more values than the file has columns."
+    assert [problem.message for problem in reading.problems] == [message]
 
 
 def test_a_comma_at_the_end_of_a_good_row_does_no_harm() -> None:
