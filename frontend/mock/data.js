@@ -131,7 +131,10 @@ function longInvoice() {
   return [header, ...rows].join("\r\n");
 }
 
-/** Oldest first. `hoursAgo` says when each arrived, `decide` what a person did since. */
+/**
+ * Oldest first. `hoursAgo` says when each arrived, `decide` what a person did since, and
+ * `suggest` what an assistant left on it.
+ */
 export const SEED_FILES = [
   {
     carrier: "harbour-line",
@@ -164,6 +167,13 @@ export const SEED_FILES = [
       `${NORDWIND_BANK};2026/4100;05.06.2026;NF-21001;München nach Köln;890,00;890,00;169,10;1.059,10;EUR`,
       `${NORDWIND_BANK};2026/4101;18.05.2026;NF-20006;Lübeck nach Kiel;150,00;150,00;28,50;178,50;EUR`,
     ].join("\r\n"),
+    suggest: {
+      number: "2026/4101",
+      action: "reject",
+      why: "Shipment NF-20006 was booked with Harbour Line Haulage, not with this carrier.",
+      by: "Dana",
+      minutesAgo: 10,
+    },
   },
   {
     carrier: "harbour-line",

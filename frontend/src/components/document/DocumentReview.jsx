@@ -13,6 +13,7 @@ import EarlierInvoice from "./EarlierInvoice.jsx";
 import OriginalTable from "./OriginalTable.jsx";
 import RejectButton from "./RejectButton.jsx";
 import ReviewSummary from "./ReviewSummary.jsx";
+import Suggestion from "./Suggestion.jsx";
 import ValueField from "./ValueField.jsx";
 
 /** An invoice that waits for a person: correct it, accept what may be accepted, load or reject. */
@@ -122,6 +123,7 @@ export default function DocumentReview({ document, onDecided, onOpenLatest }) {
           caption="Rows of this invoice as they are in the file"
         />
         <div className="doc-work">
+          <Suggestion suggestion={document.suggestion} />
           <ReviewSummary
             checked={checked}
             hasCorrections={hasCorrections}

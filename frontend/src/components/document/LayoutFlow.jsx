@@ -25,6 +25,7 @@ import ConflictNotice from "./ConflictNotice.jsx";
 import LayoutPreview from "./LayoutPreview.jsx";
 import OriginalTable from "./OriginalTable.jsx";
 import RejectButton from "./RejectButton.jsx";
+import Suggestion from "./Suggestion.jsx";
 
 const PREVIEW_ID = "layout-preview";
 
@@ -137,6 +138,7 @@ export default function LayoutFlow({ document, onReadAgain, onDecided, onOpenLat
 
         <fieldset className="doc-work" disabled={saving.isSending}>
           <legend className="visually-hidden">The layout of this file</legend>
+          <Suggestion suggestion={document.suggestion} />
           <ReasonList reasons={document.reasons} />
 
           <section className="card doc-choices" aria-labelledby="carrier-title">

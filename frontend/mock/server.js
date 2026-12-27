@@ -6,8 +6,10 @@ import { SEED_FILES, makeCarriers, makeShipments } from "./data.js";
 import { check, correct, mapProblem, numberKey, readFile, reason, suggest } from "./reading.js";
 
 export const MAX_BYTES = 5 * 1024 * 1024;
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const LAYOUT_CODES = ["no_column_map", "carrier_unknown"];
+const BANK_CODES = ["bank_changed", "bank_unread"];
 
 class Refused extends Error {
   constructor(status, message) {
@@ -141,6 +143,19 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
         }
       : null;
 
+  /** Leave a suggestion, as the assistant's own server would. The API has no route for it. */
+  function leaveSuggestion(id, { action, why, by, at = stamp() }) {
+    documents.get(id).suggestion = { action, why, by, at };
+  }
+
+  /** The newest one, unless it says accept and that has to start with a person. */
+  function suggestionOf(document) {
+    const { suggestion = null } = document;
+    if (!suggestion || !isWaiting(document)) return null;
+    const isHeldBack = ({ code, may_accept: mayAccept }) => !mayAccept || BANK_CODES.includes(code);
+    return suggestion.action === "accept" && reasonsNow(document).reasons.some(isHeldBack) ? null : suggestion;
+  }
+
   function showDocument(document) {
     const { file, reading } = document;
     const verdict = reasonsNow(document);
@@ -159,6 +174,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
       earlier: publicEarlier(verdict),
       needs_layout: isWaiting(document) && needsLayout(document),
       decisions: document.decisions,
+      suggestion: suggestionOf(document),
     };
   }
 
@@ -174,6 +190,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
         file_name: file.name,
         received_at: file.receivedAt,
         reasons: reasonsNow(document).reasons,
+        has_suggestion: suggestionOf(document) !== null,
       };
     });
   }
@@ -404,13 +421,19 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
       // Every letter in the invented German file is a single Latin-1 byte.
       const bytes = isWindows ? Uint8Array.from(seed.text, (char) => char.charCodeAt(0)) : encode(seed.text);
       addFile(seed.carrier, seed.name, bytes, stamp(now() - seed.hoursAgo * HOUR));
+      const withNumber = (number) =>
+        [...documents.values()].find((each) => each.reading.values.number === number);
       if (seed.decide) {
         const { number, note } = seed.decide;
-        const document = [...documents.values()].find((each) => each.reading.values.number === number);
+        const document = withNumber(number);
         load(document.id, { accepted: reasonsNow(document).reasons, note });
+      }
+      if (seed.suggest) {
+        const { number, minutesAgo, ...suggestion } = seed.suggest;
+        leaveSuggestion(withNumber(number).id, { ...suggestion, at: stamp(now() - minutesAgo * MINUTE) });
       }
     }
   }
 
-  return { handle, setLayout };
+  return { handle, setLayout, leaveSuggestion };
 }
