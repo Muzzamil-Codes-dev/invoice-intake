@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from invoice_intake.api import create_app
 from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.model import MAY_ACCEPT, reason
-from invoice_intake.review import may_show_accept
+from invoice_intake.review import may_show
 from invoice_intake.store import Connection, Store
 from tests.conftest import TEST_URL
 from tests.test_intake import COLUMN_MAP, COLUMNS, HEADER, row
@@ -103,6 +103,30 @@ def test_the_newest_one_wins(client: TestClient, ready: Connection) -> None:
     suggestion = shown(client, document_id)
     assert suggestion is not None
     assert (suggestion["action"], suggestion["why"]) == ("reject", "Second.")
+
+
+def test_of_two_at_the_same_moment_the_higher_id_wins(
+    client: TestClient, ready: Connection
+) -> None:
+    document_id = send_stopped(client)
+    with ready.transaction():  # now() stands still in a transaction
+        suggest(ready, document_id, "accept", "First.")
+        suggest(ready, document_id, "reject", "Second.")
+    times = ready.execute("SELECT count(DISTINCT suggested_at) FROM assistant.suggestions")
+    assert times.fetchall() == [(1,)]
+    suggestion = shown(client, document_id)
+    assert suggestion is not None
+    assert suggestion["why"] == "Second."
+
+
+@pytest.mark.parametrize("why", ["\u200b\u2060", "\u202e \u00a0"])
+def test_a_reason_nobody_can_see_shows_nothing(
+    client: TestClient, ready: Connection, why: str
+) -> None:
+    document_id = send_stopped(client)
+    suggest(ready, document_id, "reject", "First.")
+    suggest(ready, document_id, "reject", why)
+    assert shown(client, document_id) is None
 
 
 def test_an_older_one_does_not_come_back_when_the_newest_is_held_back(
@@ -199,7 +223,33 @@ def test_no_accept_when_the_original_no_longer_reads_the_same(
 def test_every_reason_is_judged(code: str) -> None:
     price, other = reason("price_differs", ""), reason(code, "")
     allowed = MAY_ACCEPT[code] and code not in {"bank_changed", "bank_unread"}
-    assert may_show_accept((price, other)) is allowed
+    assert may_show("accept", (price, other)) is allowed
+    assert may_show("reject", (price, other)) is True
+
+
+def test_a_check_and_a_refused_load_hold_an_accept_back_too(
+    client: TestClient, ready: Connection
+) -> None:
+    document_id = send_with_bank(client, "NL01")
+    suggest(ready, document_id, "accept")
+    url = f"/api/documents/{document_id}"
+
+    def answers(corrections: dict[str, str]) -> list[Any]:
+        checked = client.post(f"{url}/check", json={"corrections": corrections}).json()
+        body = {"corrections": corrections, "accepted": [], "note": ""}
+        refused = client.post(f"{url}/load", json=body).json()
+        assert refused["saved"] is False
+        return [checked["suggestion"], refused["suggestion"]]
+
+    now = shown(client, document_id)
+    assert now is not None
+    assert answers({}) == [now, now]
+    assert answers({"bank_account": "XX99"}) == [None, None]
+    assert answers({"total": "7.00"}) == [None, None]
+    ready.execute("UPDATE carriers SET bank_account = 'NL02' WHERE id = 'banker'")
+    assert answers({}) == [None, None]
+    suggest(ready, document_id, "reject")
+    assert all(answers({}))
 
 
 # The list
@@ -224,17 +274,20 @@ def test_the_list_reads_a_file_once_however_many_suggestions_it_has(
     assert len(opened) == 1
 
 
-def test_the_list_opens_no_file_without_a_suggestion(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("action", [None, "reject"])
+def test_the_list_opens_a_file_only_for_an_accept(
+    client: TestClient, ready: Connection, monkeypatch: pytest.MonkeyPatch, action: str | None
 ) -> None:
-    send_stopped(client)
+    document_id = send_stopped(client)
+    if action:
+        suggest(ready, document_id, action)
 
     def fail(self: Store, file_id: int) -> None:
         raise AssertionError("opened a file")
 
     monkeypatch.setattr(Store, "file", fail)
     [listed] = client.get("/api/documents").json()["documents"]
-    assert listed["has_suggestion"] is False
+    assert listed["has_suggestion"] is (action is not None)
 
 
 def test_the_list_says_nothing_more_about_it(client: TestClient, ready: Connection) -> None:

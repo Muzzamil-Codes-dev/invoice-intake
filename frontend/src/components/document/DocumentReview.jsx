@@ -62,7 +62,8 @@ export default function DocumentReview({ document, onDecided, onOpenLatest }) {
         onDecided(result.document);
         return;
       }
-      review.takeVerdict({ reasons: result.reasons, earlier: result.earlier, duplicate: false });
+      const { reasons: left, earlier: first, suggestion } = result;
+      review.takeVerdict({ reasons: left, earlier: first, suggestion, duplicate: false });
       setWasRefused(true);
     });
 
@@ -123,7 +124,7 @@ export default function DocumentReview({ document, onDecided, onOpenLatest }) {
           caption="Rows of this invoice as they are in the file"
         />
         <div className="doc-work">
-          <Suggestion suggestion={document.suggestion} />
+          <Suggestion suggestion={checked.suggestion} />
           <ReviewSummary
             checked={checked}
             hasCorrections={hasCorrections}

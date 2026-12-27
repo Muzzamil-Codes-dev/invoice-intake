@@ -303,14 +303,17 @@ class Store:
         return [SavedDecision(*row) for row in rows]
 
     def newest_suggestions(self, document_ids: list[int]) -> dict[int, Suggestion]:
-        """The last one for each document that has any, by document id."""
+        """The last one for each document that has any, by document id.
+
+        One whose reason holds only invisible characters counts as none.
+        """
         rows = self.conn.execute(
             """SELECT DISTINCT ON (document_id) document_id, action, why, person_name, suggested_at
                FROM assistant.suggestions WHERE document_id = ANY(%s)
                ORDER BY document_id, id DESC""",
             (document_ids,),
         )
-        return {row[0]: Suggestion(*row[1:]) for row in rows}
+        return {row[0]: Suggestion(*row[1:]) for row in rows if _is_visible(row[2])}
 
     def outcomes_by_carrier(self) -> list[tuple[str, str | None, str, int]]:
         """Carrier id, name, outcome and count."""
@@ -474,6 +477,10 @@ class Store:
         row = self.conn.execute(query, values).fetchone()
         assert row is not None  # every query sent here gives exactly one row
         return int(row[0])
+
+
+def _is_visible(text: str) -> bool:
+    return any(letter.isprintable() and letter != " " for letter in text)
 
 
 def _map_json(column_map: ColumnMap | None) -> Jsonb | None:

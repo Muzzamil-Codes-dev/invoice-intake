@@ -143,7 +143,7 @@ def accept(
     conn: Connection, document_id: int, corrections: dict[str, str] | None = None
 ) -> int | None:
     """Load a waiting document with every reason that is left accepted. Returns the invoice."""
-    if Store(conn).document(document_id).waiting:
+    if look(conn, document_id, TODAY).document.waiting:
         typed = corrections or {}
         checked = check_corrections(conn, document_id, typed, TODAY)
         left = [
@@ -820,7 +820,8 @@ def test_a_database_with_files_in_it_keeps_every_row() -> None:
         store = Store(conn)
         store.save_carrier("acme", "Acme", ACME_BANK, LAYOUT)
         store.save_shipment("A1", "acme", Decimal("100.00"), "EUR")
-        accept(conn, send(conn, line("A-1", "A1", amount="120.00")))
+        send(conn, line("A-1", "A1"))
+        reject(conn, send(conn, line("A-2", "A1", amount="120.00")), "Not ours")
         before = [conn.execute(f"SELECT * FROM {name}".encode()).fetchall() for name in tables]
         assert all(before)
         migrate(conn)

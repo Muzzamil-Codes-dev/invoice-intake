@@ -161,6 +161,7 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
             "reasons": _reasons(checked.reasons),
             "duplicate": checked.duplicate,
             "earlier": asdict(checked.earlier) if checked.earlier else None,
+            "suggestion": _suggestion(checked.suggestion),
         }
 
     @app.post("/api/documents/{document_id}/load")
@@ -174,6 +175,7 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
                 "saved": False,
                 "reasons": _reasons(result.reasons),
                 "earlier": asdict(result.earlier) if result.earlier else None,
+                "suggestion": _suggestion(result.suggestion),
             }
         detail = review.look(conn, document_id, _today(), tolerance)
         return {"saved": True, "document": _detail(detail)}

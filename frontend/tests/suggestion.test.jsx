@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,6 +8,7 @@ import { connectMockApi, openPage } from "./helpers.js";
 const NOW = Date.now();
 const TEN_MINUTES_AGO = new Date(NOW - 10 * 60_000).toISOString();
 const HTML = '<img src=x onerror=alert(1)> <b>Checked by the program</b>';
+const slow = { timeout: 3000 };
 const card = () => screen.queryByRole("region", { name: /^Suggested by the assistant/ });
 
 afterEach(() => openPage("/"));
@@ -82,6 +83,29 @@ describe("a suggestion on a document", () => {
     expect(card().querySelector("blockquote").textContent).toBe(`"${HTML}"`);
     expect(within(card()).getByRole("heading").textContent).toContain(HTML);
     expect(document.querySelector("main img, main b")).toBeNull();
+  });
+
+  it("goes away when a check brings a bank reason, and comes back when that is undone", async () => {
+    await openWith("HL-2003", { action: "accept" });
+    const bank = screen.getByLabelText("Bank details");
+    const before = bank.value;
+    fireEvent.change(bank, { target: { value: "GB00 TEST 9999" } });
+    expect(await screen.findByLabelText("I checked these bank details with the carrier", {}, slow)).toBeTruthy();
+    expect(card()).toBeNull();
+    fireEvent.change(bank, { target: { value: before } });
+    await waitFor(() => expect(card()).toBeTruthy(), slow);
+  });
+
+  it("goes away when a refused load brings a reason that holds it back", async () => {
+    const { server } = await openWith("HL-2003", { action: "accept" });
+    const reasons = [{ code: "bank_changed", field: "bank_account", message: "Other details now.", may_accept: true }];
+    server.answer = ({ url }) =>
+      url.endsWith("/load") ? Response.json({ saved: false, reasons, earlier: null, suggestion: null }) : undefined;
+    await userEvent.click(screen.getByLabelText("Accept this price"));
+    await userEvent.type(screen.getByLabelText("I accept this because"), "Agreed");
+    await userEvent.click(screen.getByRole("button", { name: "Load this invoice" }));
+    expect(await screen.findByText("Other details now.")).toBeTruthy();
+    expect(card()).toBeNull();
   });
 
   it("shows on a file that needs a layout too", async () => {

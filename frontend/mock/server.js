@@ -149,11 +149,11 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
   }
 
   /** The newest one, unless it says accept and that has to start with a person. */
-  function suggestionOf(document) {
+  function suggestionOf(document, verdict = reasonsNow(document)) {
     const { suggestion = null } = document;
     if (!suggestion || !isWaiting(document)) return null;
     const isHeldBack = ({ code, may_accept: mayAccept }) => !mayAccept || BANK_CODES.includes(code);
-    return suggestion.action === "accept" && reasonsNow(document).reasons.some(isHeldBack) ? null : suggestion;
+    return suggestion.action === "accept" && verdict.reasons.some(isHeldBack) ? null : suggestion;
   }
 
   function showDocument(document) {
@@ -231,7 +231,12 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
     const keys = (list) => list.map(({ code, field, message }) => JSON.stringify([code, field, message])).sort();
     const isExact = JSON.stringify(keys(accepted)) === JSON.stringify(keys(verdict.reasons));
     if (!isExact || verdict.reasons.some((item) => !item.may_accept)) {
-      return { saved: false, reasons: verdict.reasons, earlier: publicEarlier(verdict) };
+      return {
+        saved: false,
+        reasons: verdict.reasons,
+        earlier: publicEarlier(verdict),
+        suggestion: suggestionOf(document, verdict),
+      };
     }
     if (!verdict.duplicate) loadInvoice(document.file.carrierId, reading);
     const action = verdict.duplicate ? "duplicate" : "loaded";
@@ -379,12 +384,14 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
       case "GET documents :id":
         return showDocument(find(documents, id));
       case "POST documents :id check": {
-        const { reading, verdict } = corrected(findWaiting(id), sent().corrections);
+        const document = findWaiting(id);
+        const { reading, verdict } = corrected(document, sent().corrections);
         return {
           values: reading.values,
           reasons: verdict.reasons,
           duplicate: verdict.duplicate,
           earlier: publicEarlier(verdict),
+          suggestion: suggestionOf(document, verdict),
         };
       }
       case "POST documents :id load":
