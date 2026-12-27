@@ -73,6 +73,7 @@ def test_a_shifted_row_still_asks_about_its_bank_details(ready: Connection) -> N
     line = "BB1,01/06/2026,EUR,B1,100.00,100.00,0.00,100.00,EVIL,extra\n"
     document_id = send_with_bank(ready, line)
     typed = {
+        "number": "BB1",
         "issued_on": "2026-06-01",
         "currency": "EUR",
         "line 1 shipment": "B1",
@@ -89,6 +90,30 @@ def test_a_shifted_row_still_asks_about_its_bank_details(ready: Connection) -> N
     assert [item.code for item in evil] == ["bank_changed"]
     same = check_corrections(ready, document_id, {**typed, "bank_account": "NL01"}, TODAY).reasons
     assert same == ()
+
+
+def test_an_account_where_the_number_belongs_is_never_loaded_as_the_number(
+    ready: Connection,
+) -> None:
+    line = "NL01,NEW-ACCOUNT-5,BB1,01/06/2026,EUR,B1,100.00,100.00,0.00,100.00\n"
+    header = "IBAN," + HEADER
+    file = load_file(ready, (header + line).encode(), "b.csv", "banker", TODAY)
+    [document_id] = Store(ready).document_ids(file.file_id)
+    typed = {
+        "issued_on": "2026-06-01",
+        "currency": "EUR",
+        "line 1 shipment": "B1",
+        "line 1 amount": "100.00",
+        "subtotal": "100.00",
+        "tax": "0.00",
+        "total": "100.00",
+        "bank_account": "NL01",
+    }
+    result = load_reviewed(ready, document_id, typed, [], "", TODAY)
+    assert [(item.code, item.field) for item in result.reasons] == [("missing_field", "number")]
+    assert load_reviewed(ready, document_id, {**typed, "number": "BB1"}, [], "", TODAY).saved
+    kept = ready.execute("SELECT was_read::text FROM documents").fetchall()
+    assert "NEW-ACCOUNT-5" not in str(kept)
 
 
 # Layouts

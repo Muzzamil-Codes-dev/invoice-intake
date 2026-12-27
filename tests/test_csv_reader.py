@@ -229,9 +229,48 @@ def test_a_blank_cell_still_has_a_place_but_a_missing_column_does_not() -> None:
     assert "bank_account" not in reading.sources
 
 
-def test_a_row_with_shifted_columns_has_no_places_except_its_number() -> None:
+def test_a_row_with_shifted_columns_has_no_places() -> None:
     [reading] = read(HEADER + ROW_A.replace("20.00,", "", 1))
-    assert reading.sources == {"number": (2, 1)}
+    assert reading.sources == {}
+
+
+def test_no_value_of_a_shifted_row_is_trusted_not_even_its_number() -> None:
+    [reading] = read(HEADER + "extra," + ROW_A.replace("A-1", "NEW-ACCOUNT-5"))
+    assert [problem.field for problem in reading.problems] == ["columns"]
+    assert reading.invoice.number is None
+
+    # Also when another row has the same number, because one of the two is wrong.
+    [reading] = read(HEADER + ROW_A + ROW_A.replace("20.00,", "", 1))
+    assert reading.invoice.number is None
+    assert reading.invoice.total == Decimal("120.00")
+
+
+WITH_NOTES = HEADER.replace("\n", ",Notes\n")  # a last column that nobody uses
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "," + ROW_A.replace("\n", ",\n"),
+        ROW_A.replace(",EUR", ",,EUR").replace("\n", ",\n"),
+        # Everything that is left can be read, but a line always has an amount.
+        ROW_A.replace("Freight,", ",").replace(",S1", ",XX99,S1").replace("\n", ",\n"),
+    ],
+)
+def test_a_shift_that_ends_in_a_blank_column_is_noticed(row: str) -> None:
+    [reading] = read(WITH_NOTES + row)
+    assert [problem.field for problem in reading.problems] == ["columns"]
+    assert reading.problems[0].message == "Line 1 has more values than the file has columns."
+    assert reading.invoice.lines[0].shipment_ref is None
+
+
+def test_a_comma_at_the_end_of_a_good_row_does_no_harm() -> None:
+    second_line = "A-1,,,S3,Fuel,5.00,,,,,\n"
+    [reading] = read(HEADER + ROW_A.replace("\n", ",\n") + second_line)
+    assert reading.problems == ()
+    either_way = ColumnMap(COLUMNS, None, ".", ",", "utf-8")
+    [reading] = read(HEADER + ROW_A.replace("\n", ",\n"), either_way)
+    assert codes(reading) == ["ambiguous_date"]
 
 
 def test_the_header_as_written() -> None:

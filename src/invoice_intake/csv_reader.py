@@ -157,6 +157,40 @@ def _cell(row: tuple[str, ...], position: int | None) -> str:
     return row[position].strip() if position is not None and position < len(row) else ""
 
 
+def _has_shifted(
+    row: tuple[str, ...], header: list[str], positions: dict[str, int], map: ColumnMap
+) -> bool:
+    if len(row) < len(header) or any(cell.strip() for cell in row[len(header) :]):
+        return True
+    # A comma too many at the end does no harm. One further in front can look the same when the
+    # last column is blank, but then a value has landed where it cannot be read.
+    return len(row) > len(header) and not _is_readable(row, positions, map)
+
+
+def _is_readable(row: tuple[str, ...], positions: dict[str, int], map: ColumnMap) -> bool:
+    parsers: dict[str, Callable[[str], object]] = {
+        "number": parse_number,
+        "issued_on": lambda text: parse_date(text, map.date_order),
+        "currency": parse_currency,
+        "shipment_ref": str,
+        "amount": lambda text: parse_money(text, map.decimal_mark),
+        "subtotal": lambda text: parse_money(text, map.decimal_mark),
+        "tax": lambda text: parse_money(text, map.decimal_mark),
+        "total": lambda text: parse_money(text, map.decimal_mark),
+    }
+    for field in parsers.keys() & positions.keys():
+        text = _cell(row, positions[field])
+        if not text and field in ("number", "shipment_ref", "amount"):
+            return False  # every row has these, but may leave the others to another row
+        try:
+            if text:
+                parsers[field](text)
+        except BadValue as error:
+            if error.code != "ambiguous_date":  # that is a date, in the right place
+                return False
+    return True
+
+
 def _reading(
     group: list[SourceRow],
     header: list[str],
@@ -168,21 +202,24 @@ def _reading(
     rows: list[Row] = []
     for line_number, source_row in enumerate(group, start=1):
         row = source_row.cells
-        too_many = any(cell.strip() for cell in row[len(header) :])
-        if too_many or len(row) < len(header):
-            # A missing or extra comma moved the values into the wrong columns. Trust none.
-            amount_of_values = "more" if too_many else "fewer"
+        if _has_shifted(row, header, positions, map):
+            # A missing or extra comma moved the values into the wrong columns. Trust none, not
+            # even the number: an account could be where it belongs.
+            amount_of_values = "more" if len(row) > len(header) else "fewer"
             message = f"Line {line_number} has {amount_of_values} values than the file has columns."
             problems.append(reason("bad_value", message, COLUMNS_SHIFTED))
-            rows.append({"number": _cell(row, positions.get("number"))})
+            rows.append({})
         else:
             rows.append({field: _cell(row, position) for field, position in positions.items()})
 
     def unreadable(field: str, label: str, error: BadValue) -> None:
         problems.append(reason(error.code, f"The {label} {error.message}", field))
 
+    shifted = any(problem.field == COLUMNS_SHIFTED for problem in problems)
     number = None
-    if number_key(rows[0].get("number", "")):
+    if shifted:
+        pass  # asked for once a person fills in the rest
+    elif number_key(rows[0].get("number", "")):
         try:
             number = parse_number(rows[0]["number"])
         except BadValue as error:
@@ -245,8 +282,7 @@ def _reading(
         sent_banks=tuple(
             dict.fromkeys(row["bank_account"] for row in rows if row.get("bank_account"))
         ),
-        bank_unread="bank_account" in positions
-        and any(problem.field == COLUMNS_SHIFTED for problem in problems),
+        bank_unread="bank_account" in positions and shifted,
     )
 
 
