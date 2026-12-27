@@ -529,6 +529,16 @@ def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
     assert assistant.document(document_id)["number"] == f"{account} 1"
 
 
+@pytest.mark.parametrize("typed", ["AB123456", "ab 12-34.56", "\uff21\uff22123456"])
+def test_the_shortest_account_that_counts_is_hidden(
+    ready: Connection, assistant: Assistant, typed: str
+) -> None:
+    """Shorter texts are not compared at all, so the text that is just long enough matters."""
+    Store(ready).save_carrier("third", "Third", "AB123456", LAYOUT)
+    document_id = send(ready, line(typed, "A1"))
+    assert assistant.document(document_id)["number"] == HIDDEN
+
+
 def test_a_line_number_next_to_an_amount_is_not_an_iban(
     ready: Connection, assistant: Assistant
 ) -> None:
