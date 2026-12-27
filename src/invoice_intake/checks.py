@@ -167,6 +167,7 @@ def _price(
     if is_own:
         message += f"but the agreed price is {_money(shipment.agreed_price)} {shipment.currency}."
     else:  # what we agreed with another carrier is nobody else's business
+        # The view assistant.document_reasons tells the two apart by "but the agreed price is".
         message += "which is not what we agreed for this shipment."
     return [reason("price_differs", message, amount_field(n))]
 

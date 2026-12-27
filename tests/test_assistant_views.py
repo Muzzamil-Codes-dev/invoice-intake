@@ -529,6 +529,83 @@ def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
     assert assistant.document(document_id)["number"] == f"{account} 1"
 
 
+# An amount loses the zeros in front of it, and an account can start with one.
+@pytest.mark.parametrize(
+    ("account", "amount"),
+    [
+        ("99-88-98 89988998", "998898899889.98"),
+        ("55667788", "55667788.00"),
+        ("01234567", "1234567.00"),
+        ("00-12-34 56", "1234.56"),
+        ("9988776650", "99887766.5"),
+    ],
+)
+def test_an_account_typed_as_an_amount_never_comes_out(
+    ready: Connection, assistant: Assistant, account: str, amount: str
+) -> None:
+    """All its digits fit in an amount, so a carrier with its columns swapped can do this too."""
+    Store(ready).save_carrier("third", "Third", account, LAYOUT)
+    send(ready, line("A-1", "A1", amount=amount))  # says it in a reason too
+    accept(ready, send(ready, line("A-2", "A2", amount=amount)))
+    send(ready, line("A-3", "A3", subtotal=amount))  # the lines do not add up to it
+    send(ready, line("A-4", "A4").replace(",0.00,", f",{amount},"))  # as the tax
+    shown = re.sub("[^0-9]", "", amount.rstrip("0"))
+    for _ in range(2):
+        for view, rows in assistant.everything().items():
+            assert shown not in plain(json.dumps(rows, default=str)), view
+        ready.execute("UPDATE invoices SET subtotal = 0, tax = total")  # and as a tax we loaded
+    # Other amounts are still there.
+    [three] = [row for row in assistant.see("documents") if row["number"] == "A-3"]
+    [lines] = [row for row in assistant.see("document_lines") if row["document_id"] == three["id"]]
+    assert lines["amount"] == Decimal("100.00")
+    # Two of these three would give the third.
+    assert (three["subtotal"], three["tax"], three["total"]) == (None, None, None)
+
+
+@pytest.mark.parametrize("account", ["00000000", "00000001", "00001234"])
+def test_an_account_of_almost_only_zeros_hides_no_amounts(
+    ready: Connection, assistant: Assistant, account: str
+) -> None:
+    """People type these when they have none. Nearly every amount would hold one."""
+    Store(ready).save_carrier("third", "Third", account, LAYOUT)
+    document_id = send(ready, line("A-1", "A1", amount="1234.00"))
+    assert assistant.document(document_id)["total"] == Decimal("1234.00")
+
+
+def test_an_account_with_accents_is_still_that_account(
+    ready: Connection, assistant: Assistant
+) -> None:
+    Store(ready).save_carrier("third", "Third", "TEST-ACCT-000003", LAYOUT)
+    document_id = send(ready, line("T\u00c9ST-\u00c5CCT-000003", "A1"))
+    assert assistant.document(document_id)["number"] == HIDDEN
+
+
+@pytest.mark.parametrize(
+    ("carriers", "prices", "expected"),
+    [("*", "yes", 1), ('["acme"]', "yes", 0), ("*", None, 0)],
+    ids=["accounts", "manager", "operations"],
+)
+def test_nobody_can_guess_the_price_of_another_carrier(
+    ready: Connection, assistant: Assistant, carriers: str, prices: str | None, expected: int
+) -> None:
+    """A carrier could bill one shipment of another at many prices. The only line without this
+    reason would then be the price we agreed. The other reason still says that it is not theirs."""
+    text = line("A-1", "O1", amount="120.00", subtotal="220.00") + line(
+        "A-1", "O2", subtotal="220.00"
+    )
+    document_id = send(ready, text)
+    rows = [
+        row
+        for row in assistant.see("document_reasons", carriers, prices)
+        if row["document_id"] == document_id
+    ]
+    codes = [row["code"] for row in rows]
+    assert codes.count("price_differs") == expected
+    assert codes.count("shipment_of_other_carrier") == 2
+    # A number that is skipped would say that something was left out.
+    assert [row["position"] for row in rows] == [*range(1, len(rows) + 1)]
+
+
 @pytest.mark.parametrize("typed", ["AB123456", "ab 12-34.56", "\uff21\uff22123456"])
 def test_the_shortest_account_that_counts_is_hidden(
     ready: Connection, assistant: Assistant, typed: str
