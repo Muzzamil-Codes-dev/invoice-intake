@@ -305,12 +305,21 @@ def test_without_prices_no_amount_is_anywhere(
     send(ready, line("A-2", "A2", amount="7433.00", subtotal="7444.00"))
     amounts = ("7411", "7422", "7433", "7444", "7,411", "7,422", "7,433", "7,444")
 
+    # A clock can hold the same digits by chance, so it is set to do so and then left out.
+    ready.execute("UPDATE files SET received_at = '2026-06-15 10:00:00.741100+00'")
     with_prices = json.dumps(assistant.everything(), default=str)
     assert all(amount in with_prices for amount in amounts[:4])
     assert "charges 7,433.00 EUR, but the agreed price is 7,422.00" in with_prices
 
     without = assistant.everything(prices=prices)
-    assert not [amount for amount in amounts if amount in json.dumps(without, default=str)]
+    shown = [
+        str(value)
+        for rows in without.values()
+        for row in rows
+        for name, value in row.items()
+        if name not in ("received_at", "loaded_at")
+    ]
+    assert not [text for text in shown if any(amount in text for amount in amounts)]
     assert without["documents"] and without["shipments"]
     columns = {
         "documents": ("subtotal", "tax", "total"),
