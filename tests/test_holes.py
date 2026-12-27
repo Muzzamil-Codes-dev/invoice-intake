@@ -73,6 +73,7 @@ def test_a_shifted_row_still_asks_about_its_bank_details(ready: Connection) -> N
     line = "BB1,01/06/2026,EUR,B1,100.00,100.00,0.00,100.00,EVIL,extra\n"
     document_id = send_with_bank(ready, line)
     typed = {
+        "number": "BB1",
         "issued_on": "2026-06-01",
         "currency": "EUR",
         "line 1 shipment": "B1",
@@ -89,6 +90,61 @@ def test_a_shifted_row_still_asks_about_its_bank_details(ready: Connection) -> N
     assert [item.code for item in evil] == ["bank_changed"]
     same = check_corrections(ready, document_id, {**typed, "bank_account": "NL01"}, TODAY).reasons
     assert same == ()
+
+
+@pytest.mark.parametrize(
+    ("header", "line"),
+    [
+        (HEADER.replace("\n", ",IBAN,Notes\n"), row("BB1", "B1").replace("\n", ",{}EVIL,\n")),
+        (HEADER.replace("\n", ",IBAN,Notes,More\n"), row("BB1", "B1").replace("\n", ",{}EVIL,,\n")),
+        (
+            "Date,Cur,Amount,Net,Tax,Total,Ship,IBAN,No,Notes\n",
+            "01/06/2026,EUR,100.00,100.00,0.00,100.00,B1,{}EVIL,BB1,\n",
+        ),
+    ],
+)
+@pytest.mark.parametrize("commas", ["", ",", ",,"])
+def test_extra_commas_before_a_changed_account_never_load_the_invoice(
+    ready: Connection, header: str, line: str, commas: str
+) -> None:
+    text = header + line.format(commas)
+    file = load_file(ready, text.encode(), "b.csv", "banker", TODAY)
+    [decision] = file.documents
+    assert decision.outcome == "needs_person"
+    expected = ("bad_value", "columns") if commas else ("bank_changed", "bank_account")
+    assert (decision.reasons[0].code, decision.reasons[0].field) == expected
+    assert count(ready, "invoices") == 0
+
+
+def test_a_comma_at_the_end_of_a_row_without_bank_details_still_loads(ready: Connection) -> None:
+    header = HEADER.replace("\n", ",IBAN,Notes\n")
+    text = header + row("BB1", "B1").replace("\n", ",,,\n")
+    [decision] = load_file(ready, text.encode(), "b.csv", "banker", TODAY).documents
+    assert decision.outcome == "loaded"
+
+
+def test_an_account_where_the_number_belongs_is_never_loaded_as_the_number(
+    ready: Connection,
+) -> None:
+    line = "NL01,NEW-ACCOUNT-5,BB1,01/06/2026,EUR,B1,100.00,100.00,0.00,100.00\n"
+    header = "IBAN," + HEADER
+    file = load_file(ready, (header + line).encode(), "b.csv", "banker", TODAY)
+    [document_id] = Store(ready).document_ids(file.file_id)
+    typed = {
+        "issued_on": "2026-06-01",
+        "currency": "EUR",
+        "line 1 shipment": "B1",
+        "line 1 amount": "100.00",
+        "subtotal": "100.00",
+        "tax": "0.00",
+        "total": "100.00",
+        "bank_account": "NL01",
+    }
+    result = load_reviewed(ready, document_id, typed, [], "", TODAY)
+    assert [(item.code, item.field) for item in result.reasons] == [("missing_field", "number")]
+    assert load_reviewed(ready, document_id, {**typed, "number": "BB1"}, [], "", TODAY).saved
+    kept = ready.execute("SELECT was_read::text FROM documents").fetchall()
+    assert "NEW-ACCOUNT-5" not in str(kept)
 
 
 # Layouts

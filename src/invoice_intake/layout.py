@@ -183,7 +183,7 @@ def _delimiter(text: str) -> str:
 
 
 def _fits(row: SourceRow, width: int) -> bool:
-    """The reader's rule: blank cells after the last column do no harm."""
+    """Blank cells after the last column do no harm. The reader, with a map, looks closer."""
     return len(row.cells) >= width and not any(cell.strip() for cell in row.cells[width:])
 
 

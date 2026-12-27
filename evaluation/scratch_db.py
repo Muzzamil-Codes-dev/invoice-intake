@@ -12,6 +12,7 @@ def open_empty(url: str, only_name: str) -> Connection:
     create_database(url)
     conn = connect(url)
     with conn.transaction():
+        conn.execute("DROP SCHEMA IF EXISTS assistant CASCADE")
         conn.execute("DROP SCHEMA public CASCADE")
         conn.execute("CREATE SCHEMA public")
     return conn

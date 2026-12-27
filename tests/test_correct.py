@@ -190,7 +190,7 @@ def test_after_shifted_columns_one_correction_names_every_other_missing_field() 
         ("bank_unread", "bank_account"),
         *(
             ("missing_field", field)
-            for field in ("issued_on", "currency", "subtotal", "tax")
+            for field in ("number", "issued_on", "currency", "subtotal", "tax")
             + ("line 1 shipment", "line 1 amount")
         ),
     ]

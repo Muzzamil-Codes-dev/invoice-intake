@@ -112,6 +112,7 @@ def test_a_file_name_that_is_not_real_text_is_still_recorded(store: Store) -> No
 
 
 def test_a_database_from_plan_1_keeps_its_rows(conn: Connection) -> None:
+    conn.execute("DROP SCHEMA assistant CASCADE")
     conn.execute("DROP SCHEMA public CASCADE")
     conn.execute("CREATE SCHEMA public")
     migrate(conn, up_to="001_start.sql")
