@@ -64,7 +64,7 @@ def test_serve_before_setup(
     conn: Connection, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("INVOICE_INTAKE_DATABASE_URL", TEST_URL)
-    conn.execute("DROP VIEW current_documents")
+    conn.execute("DROP VIEW current_documents CASCADE")
     conn.execute("ALTER TABLE files DROP COLUMN attempt")
     assert cli.main(["serve"]) == 1
     assert "setup-demo" in capsys.readouterr().err
