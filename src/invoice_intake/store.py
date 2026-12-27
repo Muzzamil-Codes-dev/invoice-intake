@@ -307,7 +307,7 @@ class Store:
     def newest_suggestions(self, document_ids: list[int]) -> dict[int, Suggestion]:
         """The last one for each document that has any, by document id.
 
-        One whose reason holds only invisible characters counts as none.
+        One whose reason nobody can read counts as none.
         """
         rows = self.conn.execute(
             """SELECT DISTINCT ON (document_id) document_id, action, why, person_name, suggested_at
@@ -315,7 +315,7 @@ class Store:
                ORDER BY document_id, id DESC""",
             (document_ids,),
         )
-        return {row[0]: Suggestion(*row[1:]) for row in rows if is_visible(row[2])}
+        return {row[0]: Suggestion(*row[1:]) for row in rows if is_readable(row[2])}
 
     def outcomes_by_carrier(self) -> list[tuple[str, str | None, str, int]]:
         """Carrier id, name, outcome and count."""
@@ -483,11 +483,15 @@ class Store:
 
 # Korean letters that only fill a space, so nothing is drawn.
 EMPTY_LETTERS = "\u115f\u1160\u3164\uffa0"
+# These turn the text after them around, so a person reads something else than what is there.
+TURNS_TEXT = "\u202a\u202b\u202d\u202e\u2066\u2067\u2068"
 
 
-def is_visible(text: str) -> bool:
-    """Whether it holds a letter or a number that a person can see. The server for the assistant
-    asks this too."""
+def is_readable(text: str) -> bool:
+    """Whether a person sees a letter or a number, in the order it was written. The server for
+    the assistant asks this too."""
+    if any(letter in TURNS_TEXT for letter in text):
+        return False
     return any(letter.isalnum() and letter not in EMPTY_LETTERS for letter in text)
 
 

@@ -120,11 +120,21 @@ def test_of_two_at_the_same_moment_the_higher_id_wins(
     assert suggestion["why"] == "Second."
 
 
-# The last ones are a Korean letter, a braille sign and a mark that are drawn as nothing at all.
+# Korean letters, a braille sign and marks that are drawn as nothing at all. The last two turn the
+# text after them around, so a person would read something else.
 @pytest.mark.parametrize(
-    "why", ["\u200b\u2060", "\u202e \u00a0", "\u3164\uffa0\u115f\u1160", "\u2800", "\ufe0f\u034f"]
+    "why",
+    [
+        "\u200b\u2060",
+        "\u202e \u00a0",
+        "\u3164\uffa0\u115f\u1160",
+        "\u2800",
+        "\ufe0f\u034f",
+        "Fine \u202etcejer",
+        "\u2067No",
+    ],
 )
-def test_a_reason_nobody_can_see_shows_nothing(
+def test_a_reason_nobody_can_read_shows_nothing(
     client: TestClient, ready: Connection, why: str
 ) -> None:
     document_id = send_stopped(client)

@@ -102,7 +102,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 
 `action` is `accept` or `reject`, `why` has at most 300 characters, and `by` is the person who asked the assistant. It is advice from outside, not a check of ours. The text can come from a carrier who fooled the assistant, so show it as plain text and never act on it. It changes nothing about how a document is checked, loaded or rejected.
 
-- It is the newest one, and only while the document waits. When the newest is held back, an older one does not take its place. One whose `why` has only invisible characters counts as none.
+- It is the newest one, and only while the document waits. When the newest is held back, an older one does not take its place. One whose `why` nobody can read, because it is invisible or turned around, counts as none.
 - An `accept` is held back, so `null`, when a reason now is `bank_changed` or `bank_unread`, when a reason has `may_accept` false, or when the original no longer reads as it did on arrival.
 - Nothing in this API writes one. Without the assistant's server, `suggestion` is always `null` and `has_suggestion` always false.
 

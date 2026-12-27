@@ -529,24 +529,37 @@ def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
     assert assistant.document(document_id)["number"] == f"{account} 1"
 
 
-@pytest.mark.parametrize("account", ["99-88-98 89988998", "55667788"])
+# An amount loses the zeros in front of it, and an account can start with one.
+@pytest.mark.parametrize(
+    ("account", "amount"),
+    [
+        ("99-88-98 89988998", "998898899889.98"),
+        ("55667788", "55667788.00"),
+        ("01234567", "1234567.00"),
+        ("00-12-34 56", "1234.56"),
+        ("9988776650", "99887766.5"),
+    ],
+)
 def test_an_account_typed_as_an_amount_never_comes_out(
-    ready: Connection, assistant: Assistant, account: str
+    ready: Connection, assistant: Assistant, account: str, amount: str
 ) -> None:
     """All its digits fit in an amount, so a carrier with its columns swapped can do this too."""
     Store(ready).save_carrier("third", "Third", account, LAYOUT)
-    digits = plain(account)
-    amounts = [f"{digits}.00"] if len(digits) == 8 else [f"{digits[:-2]}.{digits[-2:]}"]
-    for amount in amounts:
-        send(ready, line("A-1", "A1", amount=amount))  # says it in a reason too
-        accept(ready, send(ready, line("A-2", "A2", amount=amount)))
-        send(ready, line("A-3", "A3", subtotal=amount))
-    for row in assistant.everything().items():
-        assert digits not in plain(json.dumps(row, default=str)), row[0]
+    send(ready, line("A-1", "A1", amount=amount))  # says it in a reason too
+    accept(ready, send(ready, line("A-2", "A2", amount=amount)))
+    send(ready, line("A-3", "A3", subtotal=amount))  # the lines do not add up to it
+    send(ready, line("A-4", "A4").replace(",0.00,", f",{amount},"))  # as the tax
+    shown = re.sub("[^0-9]", "", amount.rstrip("0"))
+    for _ in range(2):
+        for view, rows in assistant.everything().items():
+            assert shown not in plain(json.dumps(rows, default=str)), view
+        ready.execute("UPDATE invoices SET subtotal = 0, tax = total")  # and as a tax we loaded
     # Other amounts are still there.
     [three] = [row for row in assistant.see("documents") if row["number"] == "A-3"]
     [lines] = [row for row in assistant.see("document_lines") if row["document_id"] == three["id"]]
-    assert (three["subtotal"], lines["amount"]) == (None, Decimal("100.00"))
+    assert lines["amount"] == Decimal("100.00")
+    # Two of these three would give the third.
+    assert (three["subtotal"], three["tax"], three["total"]) == (None, None, None)
 
 
 def test_an_account_with_accents_is_still_that_account(
@@ -567,14 +580,20 @@ def test_nobody_can_guess_the_price_of_another_carrier(
 ) -> None:
     """A carrier could bill one shipment of another at many prices. The only line without this
     reason would then be the price we agreed. The other reason still says that it is not theirs."""
-    document_id = send(ready, line("A-1", "O1", amount="120.00"))
-    codes = [
-        row["code"]
+    text = line("A-1", "O1", amount="120.00", subtotal="220.00") + line(
+        "A-1", "O2", subtotal="220.00"
+    )
+    document_id = send(ready, text)
+    rows = [
+        row
         for row in assistant.see("document_reasons", carriers, prices)
         if row["document_id"] == document_id
     ]
+    codes = [row["code"] for row in rows]
     assert codes.count("price_differs") == expected
-    assert "shipment_of_other_carrier" in codes
+    assert codes.count("shipment_of_other_carrier") == 2
+    # A number that is skipped would say that something was left out.
+    assert [row["position"] for row in rows] == [*range(1, len(rows) + 1)]
 
 
 @pytest.mark.parametrize("typed", ["AB123456", "ab 12-34.56", "\uff21\uff22123456"])
