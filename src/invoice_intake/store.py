@@ -313,7 +313,7 @@ class Store:
                ORDER BY document_id, id DESC""",
             (document_ids,),
         )
-        return {row[0]: Suggestion(*row[1:]) for row in rows if _is_visible(row[2])}
+        return {row[0]: Suggestion(*row[1:]) for row in rows if is_visible(row[2])}
 
     def outcomes_by_carrier(self) -> list[tuple[str, str | None, str, int]]:
         """Carrier id, name, outcome and count."""
@@ -479,7 +479,8 @@ class Store:
         return int(row[0])
 
 
-def _is_visible(text: str) -> bool:
+def is_visible(text: str) -> bool:
+    """Whether a person would see anything of it. The server for the assistant asks this too."""
     return any(letter.isprintable() and letter != " " for letter in text)
 
 
