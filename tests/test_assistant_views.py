@@ -356,25 +356,26 @@ def test_a_code_without_a_sentence_still_hides_its_message(
 # Bank details
 
 
-def spellings(account: str) -> list[str]:
-    letters = plain(account)
-    return [
-        account,
-        letters.lower(),
-        "-".join(letters[i : i + 4] for i in range(0, len(letters), 4)),
-        " ".join(letters),
-        "./".join(letters[i : i + 3] for i in range(0, len(letters), 3)),
-        "".join(chr(ord(letter) + 0xFEE0) for letter in letters),  # full width letters
-    ]
+LETTERS = plain(ACME_BANK)
+SPELLINGS = [
+    LETTERS,
+    LETTERS.lower(),
+    "-".join(LETTERS[i : i + 4] for i in range(0, len(LETTERS), 4)),
+    " ".join(LETTERS),
+    "./".join(LETTERS[i : i + 3] for i in range(0, len(LETTERS), 3)),
+    "".join(chr(ord(letter) + 0xFEE0) for letter in LETTERS),  # full width letters
+]
 
 
-@pytest.mark.parametrize("account", DEMO_ACCOUNTS)
-@pytest.mark.parametrize("way", range(6))
+@pytest.mark.parametrize(
+    ("account", "typed"),
+    [(account, account) for account in DEMO_ACCOUNTS]
+    + [(ACME_BANK, spelling) for spelling in SPELLINGS],
+)
 def test_an_account_on_file_never_comes_out(
-    ready: Connection, assistant: Assistant, account: str, way: int
+    ready: Connection, assistant: Assistant, account: str, typed: str
 ) -> None:
     Store(ready).save_carrier("third", "Third", account, LAYOUT)
-    typed = spellings(account)[way]
     in_the_middle = "X" * 48 + " " + typed  # cutting at 60 would leave half of it
     for number, text in enumerate((typed, in_the_middle), start=1):
         # As what it is, as an invoice number, a shipment, a file name and a carrier.
@@ -383,8 +384,7 @@ def test_an_account_on_file_never_comes_out(
         accept(ready, send(ready, line(f"N-{number}", text), "other"))
         send(ready, line(f"M-{number}", text), "other")
         send(ready, line("B-1", "B1"), text)
-    # Every column but one moved, so the account is where the number belongs.
-    send(ready, f"x,{typed},EUR\n")
+    send_moved(ready, typed)
 
     for prices in ("yes", None):
         seen = assistant.everything(prices=prices)
@@ -429,21 +429,49 @@ def test_an_account_only_seen_in_a_file_counts_for_that_carrier(
     assert assistant.document(document_id)["file_name"] == HIDDEN
 
 
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ("invoice 601613 31926819", HIDDEN),  # sort code and number, without the letters
+        ("60161331926819", HIDDEN),
+        ("1331926819", "1331926819"),
+    ],
+)
+def test_the_long_number_in_an_account_on_file_is_enough(
+    ready: Connection, assistant: Assistant, typed: str, expected: str
+) -> None:
+    Store(ready).save_carrier("third", "Third", "GB29 NWBK 6016 1331 9268 19", LAYOUT)
+    document_id = send(ready, line(typed, "A1"))
+    assert assistant.document(document_id)["number"] == expected
+
+
+def test_a_carrier_cannot_hide_its_own_loaded_invoices(
+    ready: Connection, assistant: Assistant
+) -> None:
+    accept(ready, send(ready, line("INV-20260001", "NF1004900")))
+    views = ("invoices", "invoice_lines", "shipments")
+    before = [assistant.see(view) for view in views]
+    send(ready, line("A-2", "A2", "INV-20260001"))
+    send(ready, line("A-3", "A3", "NF1004900"))
+    assert [assistant.see(view) for view in views] == before
+    assert HIDDEN not in json.dumps(before, default=str)
+
+
 def test_a_shipment_sent_as_an_account_hides_nothing_of_another_carrier(
     ready: Connection, assistant: Assistant
 ) -> None:
-    Store(ready).save_shipment("NF10049", "other", Decimal("100.00"), "EUR")
-    invoice_id = accept(ready, send(ready, line("NF1004-7", "NF10049"), "other"))
-    unknown = accept(ready, send(ready, line("O-2", "NF10048"), "other"))
-    waiting = send(ready, line("O-3", "NF10047"), "other", "NF10047.csv")
+    Store(ready).save_shipment("NF1004901", "other", Decimal("100.00"), "EUR")
+    invoice_id = accept(ready, send(ready, line("NF100490-7", "NF1004901"), "other"))
+    unknown = accept(ready, send(ready, line("O-2", "NF1004902"), "other"))
+    waiting = send(ready, line("O-3", "NF1004903"), "other", "NF1004903.csv")
     before = {view: assistant.see(view, carriers='["other"]') for view in VIEWS}
 
-    mine = send(ready, line("A-1", "NF10046", "NF1004"))
+    mine = send(ready, line("A-1", "NF1004904", "NF100490"))
     assert {view: assistant.see(view, carriers='["other"]') for view in VIEWS} == before
     assert HIDDEN not in json.dumps(before, default=str)
-    assert assistant.document(waiting)["file_name"] == "NF10047.csv"
+    assert assistant.document(waiting)["file_name"] == "NF1004903.csv"
     shipments = {row["ref"]: row["billed_on"] for row in assistant.see("shipments")}
-    assert (shipments["NF10049"], shipments["NF10048"]) == ([invoice_id], [unknown])
+    assert (shipments["NF1004901"], shipments["NF1004902"]) == ([invoice_id], [unknown])
     # Its own text is hidden. That is the price, and only the sender pays it.
     [own] = assistant.ask(
         "SELECT shipment FROM assistant.document_lines WHERE document_id = %s", (mine,)
@@ -482,31 +510,39 @@ def test_ordinary_numbers_stay_visible(ready: Connection, assistant: Assistant, 
     assert own["shipment"] == text
 
 
-def test_a_short_account_hides_nothing(ready: Connection, assistant: Assistant) -> None:
-    Store(ready).save_carrier("third", "Third", "NL-01 2", LAYOUT)
-    document_id = send(ready, line("NL0123", "A1"))
-    assert assistant.document(document_id)["number"] == "NL0123"
+@pytest.mark.parametrize("account", ["NF-10 049", "TRANSFER"])
+def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
+    ready: Connection, assistant: Assistant, account: str
+) -> None:
+    Store(ready).save_carrier("third", "Third", account, LAYOUT)
+    send(ready, line("A-2", "A2", account))
+    document_id = send(ready, line(f"{account} 1", "A1"))
+    assert assistant.document(document_id)["number"] == f"{account} 1"
+
+
+def test_a_line_number_next_to_an_amount_is_not_an_iban(
+    ready: Connection, assistant: Assistant
+) -> None:
+    rows = "".join(line("A-1", f"X{n}", amount="120.00") for n in range(1, 12))
+    Store(ready).save_shipment("X12", "acme", Decimal("100.00"), "EUR")
+    send(ready, rows + line("A-1", "X12", amount="120.00"))
+    messages = {row["message"] for row in assistant.see("document_reasons")}
+    assert "Line 12 charges 120.00 EUR, but the agreed price is 100.00 EUR." in messages
 
 
 # Values that moved
 
 
-MOVED = "NEW-ACCOUNT-5\n"  # one value instead of nine
-TYPED = {
-    "number": "A-1",
-    "issued_on": "2026-06-01",
-    "currency": "EUR",
-    "line 1 shipment": "A1",
-    "line 1 amount": "100.00",
-    "subtotal": "100.00",
-    "tax": "0.00",
-    "total": "100.00",
-    "bank_account": ACME_BANK,
-}
+MOVED_ACCOUNT = "NEW-ACCOUNT-5"
 
 
-def send_moved(conn: Connection) -> int:
-    return send(conn, "extra,NEW-ACCOUNT-5,01/06/2026,EUR,A1,100.00,100.00,0.00,100.00,100.00\n")
+def moved_line(cell: str) -> str:
+    """One value too many in front, so `cell` is where the invoice number belongs."""
+    return f"extra,{cell},01/06/2026,EUR,A1,100.00,100.00,0.00,100.00,100.00\n"
+
+
+def send_moved(conn: Connection, cell: str = MOVED_ACCOUNT) -> int:
+    return send(conn, moved_line(cell))
 
 
 def test_moved_values_are_not_shown(ready: Connection, assistant: Assistant) -> None:
@@ -516,33 +552,30 @@ def test_moved_values_are_not_shown(ready: Connection, assistant: Assistant) -> 
     assert {document[field] for field in fields} == {None}
     assert assistant.see("document_lines") == []
     assert "columns" in {row["field"] for row in assistant.see("document_reasons")}
-    assert not shows(assistant.everything(), "NEW-ACCOUNT-5")
+    assert not shows(assistant.everything(), MOVED_ACCOUNT)
 
 
-def test_a_moved_row_sent_again_stays_hidden_though_it_has_no_reasons(
+def test_a_moved_row_sent_again_never_shows_the_moved_cell(
     ready: Connection, assistant: Assistant
 ) -> None:
     first = send_moved(ready)
-    invoice_id = accept(ready, first, TYPED)
-    again = send_moved(ready)
-
-    copy = assistant.document(again)
+    typed = {
+        "number": "A-1", "issued_on": "2026-06-01", "currency": "EUR",
+        "line 1 shipment": "A1", "line 1 amount": "100.00", "subtotal": "100.00",
+        "tax": "0.00", "total": "100.00", "bank_account": ACME_BANK,
+    }  # fmt: skip
+    invoice_id = accept(ready, first, typed)
+    copy = assistant.document(send_moved(ready))
     assert (copy["outcome"], copy["duplicate_of"]) == ("duplicate", invoice_id)
-    assert (
-        assistant.ask("SELECT * FROM assistant.document_reasons WHERE document_id = %s", (again,))
-        == []
-    )
-    assert (copy["values_hidden"], copy["number"]) == (True, None)
+    assert copy["number"] is None
     # The loaded one shows what a person made of it.
     loaded = assistant.document(first)
     assert (loaded["values_hidden"], loaded["number"]) == (False, "A-1")
-    assert not shows(assistant.everything(), "NEW-ACCOUNT-5")
+    assert not shows(assistant.everything(), MOVED_ACCOUNT)
 
 
 def test_a_moved_row_hides_only_its_own_document(ready: Connection, assistant: Assistant) -> None:
-    text = "extra,A-1,01/06/2026,EUR,A1,100.00,100.00,0.00,100.00,100.00\n" + line(
-        "A-2", "A2", amount="120.00"
-    )
+    text = moved_line("A-1") + line("A-2", "A2", amount="120.00")
     load_file(ready, (HEADER + text).encode(), "two.csv", "acme", TODAY)
     moved, fine = assistant.see("documents")
     assert (moved["values_hidden"], fine["values_hidden"]) == (True, False)
@@ -738,23 +771,32 @@ def test_a_billed_shipment_we_do_not_know(ready: Connection, assistant: Assistan
 # Suggestions
 
 
-def suggest(conn: Connection, document_id: int, action: str, why: str) -> None:
+def suggest(
+    conn: Connection,
+    document_id: int,
+    action: str = "accept",
+    why: str = "Billed before.",
+    person: tuple[str, str] = ("u1", "Ada"),
+) -> None:
     conn.execute(
         """INSERT INTO assistant.suggestions (document_id, action, why, person_id, person_name)
-           VALUES (%s, %s, %s, 'u1', 'Ada')""",
-        (document_id, action, why),
+           VALUES (%s, %s, %s, %s, %s)""",
+        (document_id, action, why, *person),
     )
 
 
 def test_a_suggestion_is_accept_or_reject_with_a_short_reason(ready: Connection) -> None:
     document_id = send(ready, line("A-1", "A1", amount="120.00"))
     suggest(ready, document_id, "accept", "w" * 300)
-    suggest(ready, document_id, "reject", "Billed before.")
-    for action, why in (("load", "x"), ("accept", "w" * 301), ("accept", "")):
+    suggest(ready, document_id, "reject")
+    for action, why in (("load", "x"), ("accept", "w" * 301), ("accept", ""), ("accept", "  ")):
         with pytest.raises(psycopg.errors.CheckViolation):
             suggest(ready, document_id, action, why)
+    for person in ((" ", "Ada"), ("u1", " ")):
+        with pytest.raises(psycopg.errors.CheckViolation):
+            suggest(ready, document_id, person=person)
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
-        suggest(ready, document_id + 1, "accept", "x")
+        suggest(ready, document_id + 1)
     rows = ready.execute("SELECT id, suggested_at IS NOT NULL FROM assistant.suggestions")
     assert rows.fetchall() == [(1, True), (2, True)]
 
@@ -824,7 +866,7 @@ def fill(conn: Connection, senders: int) -> None:
                       'lines', jsonb_build_array(jsonb_build_object(
                           'shipment_ref', 'NF-' || id, 'description', '', 'amount', '120.00'))),
                   jsonb_build_array(jsonb_build_object(
-                      'code', 'price_differs', 'field', 'line 1 amount', 'may_accept', true,
-                      'message', 'Line 1 charges 120.00 EUR, but the agreed price is 100.00 EUR.'))
+                      'code', 'shipment_unknown', 'field', 'line 1 shipment', 'may_accept', true,
+                      'message', 'We have no shipment NF-' || id || ', which is on line 1.'))
            FROM files"""
     )

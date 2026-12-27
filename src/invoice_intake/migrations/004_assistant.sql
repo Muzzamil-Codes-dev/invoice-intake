@@ -12,18 +12,23 @@ CREATE SCHEMA assistant;
 -- table. Written as RETURN, they are tied to what they mean now, whatever a caller sets later.
 
 CREATE FUNCTION assistant.may_see(carrier_id text) RETURNS boolean STABLE
-RETURN CASE NULLIF(current_setting('assistant.carriers', true), '')
+RETURN CASE current_setting('assistant.carriers', true)
     WHEN '*' THEN true
-    -- An earlier transaction on the same connection leaves '' behind, which is not JSON.
+    -- What an earlier transaction on the same connection leaves behind. It is not JSON.
+    WHEN '' THEN false
     -- A ? also finds the names in {"acme": 1}, so anything but a list is refused first.
+    -- Never set gives NULL, which ends here as false.
     ELSE coalesce(
-        jsonb_typeof(NULLIF(current_setting('assistant.carriers', true), '')::jsonb) = 'array'
-        AND NULLIF(current_setting('assistant.carriers', true), '')::jsonb ? carrier_id,
+        jsonb_typeof(current_setting('assistant.carriers', true)::jsonb) = 'array'
+        AND current_setting('assistant.carriers', true)::jsonb ? carrier_id,
         false)
 END;
 
 CREATE FUNCTION assistant.may_see_prices() RETURNS boolean STABLE
 RETURN coalesce(current_setting('assistant.prices', true) = 'yes', false);
+
+CREATE FUNCTION assistant.price(amount numeric) RETURNS numeric STABLE
+RETURN CASE WHEN assistant.may_see_prices() THEN amount END;
 
 -- Only letters and digits, so that spaces, dashes and small letters make no difference.
 -- NFKC turns look-alikes such as full width letters into the plain ones.
@@ -36,6 +41,10 @@ RETURN upper(regexp_replace(normalize(written, NFKC), '[^A-Za-z0-9]', '', 'g'));
 CREATE FUNCTION assistant.holds_account(written text, accounts text[]) RETURNS boolean IMMUTABLE
 RETURN assistant.plain(written) LIKE ANY (accounts)
     OR assistant.plain(written) ~ '[A-Z]{2}[0-9]{2}[A-Z0-9]{7}[0-9][A-Z0-9]{2}[0-9]';
+
+-- Shorter ones, or ones without a digit, would hide ordinary words and numbers.
+CREATE FUNCTION assistant.is_account(plain_account text) RETURNS boolean IMMUTABLE
+RETURN length(plain_account) >= 8 AND plain_account ~ '[0-9]';
 
 CREATE FUNCTION assistant.masked(written text, accounts text[]) RETURNS text IMMUTABLE
 RETURN CASE WHEN assistant.holds_account(written, accounts) THEN '(hidden)' ELSE written END;
@@ -76,9 +85,9 @@ CREATE TABLE assistant.suggestions (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     document_id  bigint NOT NULL REFERENCES public.documents,
     action       text NOT NULL CHECK (action IN ('accept', 'reject')),
-    why          text NOT NULL CHECK (length(why) BETWEEN 1 AND 300),
-    person_id    text NOT NULL,
-    person_name  text NOT NULL,
+    why          text NOT NULL CHECK (btrim(why) <> '' AND length(why) <= 300),
+    person_id    text NOT NULL CHECK (btrim(person_id) <> ''),
+    person_name  text NOT NULL CHECK (btrim(person_name) <> ''),
     suggested_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -94,14 +103,19 @@ CREATE VIEW assistant.accounts_known_everywhere AS
         SELECT assistant.plain(bank_account) AS account FROM public.carriers
         UNION
         SELECT assistant.plain(bank_account) FROM public.invoices
+        UNION
+        -- Also the long number on its own, because people leave out the letters in front.
+        SELECT run[1]
+        FROM public.carriers
+             CROSS JOIN regexp_matches(assistant.plain(bank_account), '[0-9]{8,}', 'g') AS run
     ), listed AS MATERIALIZED (
         SELECT coalesce(array_agg('%' || account || '%'), '{}') AS accounts
-        FROM known WHERE length(account) >= 6
+        FROM known WHERE assistant.is_account(account)
     )
     SELECT accounts FROM listed;
 
--- One row for each carrier. These only count for its own text. Otherwise a carrier could send
--- NF1004 as its account and hide everyone's shipment NF-10049.
+-- One row for each carrier. These only count for its own documents. Otherwise a carrier could
+-- send a shipment number as its account, and hide that shipment and the invoice that bills it.
 CREATE VIEW assistant.accounts_sent_by_carrier AS
     WITH sent AS (
         SELECT files.carrier_id, assistant.plain(was_read ->> 'bank_account') AS account
@@ -116,42 +130,28 @@ CREATE VIEW assistant.accounts_sent_by_carrier AS
         WHERE change ->> 'field' = 'bank_account'
     ), listed AS MATERIALIZED (
         SELECT carrier_id, array_agg('%' || account || '%') AS accounts
-        FROM sent WHERE length(account) >= 6 GROUP BY carrier_id
+        FROM sent WHERE assistant.is_account(account) GROUP BY carrier_id
     )
     SELECT carrier_id, accounts FROM listed;
 
--- Documents whose columns moved, so an account can be where the invoice number belongs.
--- Named by the file's content, because the same file sent again has no reasons of its own.
-CREATE VIEW assistant.moved_documents AS
-    SELECT fingerprint, carrier_id, position
-    FROM public.documents JOIN public.files ON files.id = file_id
-    WHERE reasons @> '[{"field": "columns"}]';
-
 -- The latest reading of each file, for the carriers this person may see. was_read is empty when
--- it may not be shown: the values moved, or a person corrected them and the invoice has them.
+-- it may not be shown: its columns moved, or a person corrected it and the invoice has the values.
 CREATE VIEW assistant.visible_documents AS
-    SELECT id, position, outcome, latest.carrier_id, file_name, received_at, reasons,
-           invoice_id, duplicate_of,
-           invoice_id IS NULL AND moved AS values_hidden,
-           CASE WHEN invoice_id IS NULL AND NOT moved THEN was_read END AS was_read,
-           known.accounts || sent.accounts AS accounts
-    FROM (SELECT documents.*,
-                 -- As IN, Postgres makes the list of moved documents once and not for each row.
-                 (fingerprint, files.carrier_id, position) IN (
-                     SELECT fingerprint, carrier_id, position FROM assistant.moved_documents
-                 ) AS moved
-          FROM public.current_documents AS documents JOIN public.files ON files.id = file_id
-         ) AS latest
-         CROSS JOIN assistant.accounts_known_everywhere AS known
+    SELECT id, position, outcome, carrier_id, file_name, received_at, reasons,
+           invoice_id, duplicate_of, values_hidden,
+           CASE WHEN invoice_id IS NULL AND NOT values_hidden THEN was_read END AS was_read,
+           everywhere.accounts || sent.accounts AS accounts
+    FROM (SELECT *, invoice_id IS NULL AND reasons @> '[{"field": "columns"}]' AS values_hidden
+          FROM public.current_documents) AS latest
+         CROSS JOIN assistant.accounts_known_everywhere AS everywhere
          LEFT JOIN assistant.accounts_sent_by_carrier AS sent USING (carrier_id)
-    WHERE assistant.may_see(latest.carrier_id);
+    WHERE assistant.may_see(carrier_id);
 
+-- Without the accounts that were only sent, so that no file can hide an invoice we loaded.
 CREATE VIEW assistant.visible_invoices AS
-    SELECT invoices.*, known.accounts || sent.accounts AS accounts
-    FROM public.invoices
-         CROSS JOIN assistant.accounts_known_everywhere AS known
-         LEFT JOIN assistant.accounts_sent_by_carrier AS sent USING (carrier_id)
-    WHERE assistant.may_see(invoices.carrier_id);
+    SELECT invoices.*, everywhere.accounts
+    FROM public.invoices CROSS JOIN assistant.accounts_known_everywhere AS everywhere
+    WHERE assistant.may_see(carrier_id);
 
 
 -- What the login may read. Every column is named, so a new one stays hidden until someone adds
@@ -172,13 +172,10 @@ CREATE VIEW assistant.documents WITH (security_barrier) AS
            coalesce(invoices.issued_on, (was_read ->> 'issued_on')::date) AS issued_on,
            assistant.carrier_text(
                coalesce(invoices.currency, was_read ->> 'currency'), 60, accounts) AS currency,
-           CASE WHEN assistant.may_see_prices()
-                THEN coalesce(invoices.subtotal, (was_read ->> 'subtotal')::numeric)
-                END AS subtotal,
-           CASE WHEN assistant.may_see_prices()
-                THEN coalesce(invoices.tax, (was_read ->> 'tax')::numeric) END AS tax,
-           CASE WHEN assistant.may_see_prices()
-                THEN coalesce(invoices.total, (was_read ->> 'total')::numeric) END AS total,
+           assistant.price(
+               coalesce(invoices.subtotal, (was_read ->> 'subtotal')::numeric)) AS subtotal,
+           assistant.price(coalesce(invoices.tax, (was_read ->> 'tax')::numeric)) AS tax,
+           assistant.price(coalesce(invoices.total, (was_read ->> 'total')::numeric)) AS total,
            assistant.carrier_text(file_name, 60, accounts) AS file_name,
            received_at,
            invoice_id,
@@ -194,7 +191,7 @@ CREATE VIEW assistant.document_lines WITH (security_barrier) AS
     SELECT documents.id AS document_id,
            lines.position,
            assistant.carrier_text(lines.shipment, 60, accounts) AS shipment,
-           CASE WHEN assistant.may_see_prices() THEN lines.amount END AS amount
+           assistant.price(lines.amount) AS amount
     FROM assistant.visible_documents AS documents
          CROSS JOIN LATERAL (
              SELECT position, shipment_ref AS shipment, amount
@@ -208,9 +205,12 @@ CREATE VIEW assistant.document_reasons WITH (security_barrier) AS
     SELECT documents.id AS document_id,
            place AS position,
            reason ->> 'code' AS code,
-           CASE WHEN assistant.may_see_prices()
-                THEN assistant.carrier_text(reason ->> 'message', 300, accounts)
-                ELSE coalesce(sentence, 'This has to be looked at by a person.') END AS message,
+           CASE WHEN NOT assistant.may_see_prices()
+                THEN coalesce(sentence, 'This has to be looked at by a person.')
+                -- Only our own words, amounts and currency codes. "Line 12 charges 120.00"
+                -- would look like an IBAN.
+                WHEN reason ->> 'code' = 'price_differs' THEN reason ->> 'message'
+                ELSE assistant.carrier_text(reason ->> 'message', 300, accounts) END AS message,
            reason ->> 'field' AS field,
            (reason ->> 'may_accept')::boolean AS may_accept
     FROM assistant.visible_documents AS documents
@@ -225,9 +225,9 @@ CREATE VIEW assistant.invoices WITH (security_barrier) AS
            assistant.masked(number_key, accounts) AS number_key,
            issued_on,
            assistant.carrier_text(currency, 60, accounts) AS currency,
-           CASE WHEN assistant.may_see_prices() THEN subtotal END AS subtotal,
-           CASE WHEN assistant.may_see_prices() THEN tax END AS tax,
-           CASE WHEN assistant.may_see_prices() THEN total END AS total,
+           assistant.price(subtotal) AS subtotal,
+           assistant.price(tax) AS tax,
+           assistant.price(total) AS total,
            replaced_by,
            loaded_at
     FROM assistant.visible_invoices;
@@ -237,35 +237,31 @@ CREATE VIEW assistant.invoice_lines WITH (security_barrier) AS
            position,
            assistant.carrier_text(shipment_ref, 60, accounts) AS shipment,
            assistant.masked(shipment_key, accounts) AS shipment_key,
-           CASE WHEN assistant.may_see_prices() THEN amount END AS amount
+           assistant.price(amount) AS amount
     FROM public.invoice_lines JOIN assistant.visible_invoices ON visible_invoices.id = invoice_id;
 
 -- A shipment shows when its carrier may be seen, or when an invoice that may be seen bills it.
 -- billed_by_another says that an invoice this person may not see bills it, and nothing more.
+-- ref is masked but not cut: a cut one would not be found, and look as if it was never billed.
 CREATE VIEW assistant.shipments WITH (security_barrier) AS
     WITH billed AS (
         SELECT shipment_key,
                array_agg(DISTINCT visible.id) FILTER (WHERE visible.id IS NOT NULL) AS billed_on,
-               bool_or(visible.id IS NULL) AS by_another,
-               -- Hidden only if everyone who wrote it had it hidden, so that one carrier's
-               -- account cannot hide a shipment that another one billed.
-               min(shipment_key) FILTER (
-                   WHERE NOT assistant.holds_account(shipment_key, accounts)) AS written
+               bool_or(visible.id IS NULL) AS by_another
         FROM public.invoice_lines
              JOIN public.invoices ON invoices.id = invoice_id AND invoices.replaced_by IS NULL
              LEFT JOIN assistant.visible_invoices AS visible ON visible.id = invoice_id
         GROUP BY shipment_key
     )
-    SELECT CASE WHEN ref IS NULL THEN coalesce(written, '(hidden)')
-                ELSE assistant.masked(ref, known.accounts) END AS ref,
+    SELECT assistant.masked(coalesce(ref, shipment_key), accounts) AS ref,
            ref IS NOT NULL AS known,
            CASE WHEN assistant.may_see(carrier_id) THEN carrier_id END AS carrier_id,
-           CASE WHEN assistant.may_see(carrier_id) AND assistant.may_see_prices()
-                THEN agreed_price END AS agreed_price,
+           CASE WHEN assistant.may_see(carrier_id)
+                THEN assistant.price(agreed_price) END AS agreed_price,
            CASE WHEN assistant.may_see(carrier_id) THEN currency END AS currency,
            coalesce(billed_on, '{}') AS billed_on,
            coalesce(by_another, false) AS billed_by_another
     FROM public.shipments
          FULL JOIN billed ON shipment_key = ref
-         CROSS JOIN assistant.accounts_known_everywhere AS known
+         CROSS JOIN assistant.accounts_known_everywhere
     WHERE (ref IS NOT NULL AND assistant.may_see(carrier_id)) OR billed_on IS NOT NULL;
