@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -119,7 +120,10 @@ def test_of_two_at_the_same_moment_the_higher_id_wins(
     assert suggestion["why"] == "Second."
 
 
-@pytest.mark.parametrize("why", ["\u200b\u2060", "\u202e \u00a0"])
+# The last ones are a Korean letter, a braille sign and a mark that are drawn as nothing at all.
+@pytest.mark.parametrize(
+    "why", ["\u200b\u2060", "\u202e \u00a0", "\u3164\uffa0\u115f\u1160", "\u2800", "\ufe0f\u034f"]
+)
 def test_a_reason_nobody_can_see_shows_nothing(
     client: TestClient, ready: Connection, why: str
 ) -> None:
@@ -127,6 +131,28 @@ def test_a_reason_nobody_can_see_shows_nothing(
     suggest(ready, document_id, "reject", "First.")
     suggest(ready, document_id, "reject", why)
     assert shown(client, document_id) is None
+
+
+def test_a_suggestion_that_is_not_finished_does_not_hold_up_a_person(
+    client: TestClient, ready: Connection
+) -> None:
+    """The login of the assistant could otherwise freeze every decision by never saving one."""
+    document_id = send_stopped(client)
+    with psycopg.connect(TEST_URL) as other, ready.transaction():
+        suggest(other, document_id, "reject")
+        ready.execute("SET LOCAL lock_timeout = '1s'")
+        Store(ready).lock_document(document_id)
+        other.rollback()
+
+
+def test_two_people_still_wait_for_each_other(client: TestClient, ready: Connection) -> None:
+    document_id = send_stopped(client)
+    with psycopg.connect(TEST_URL) as other, ready.transaction():
+        Store(ready).lock_document(document_id)
+        other.execute("SET LOCAL lock_timeout = '200ms'")
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            Store(other).lock_document(document_id)
+        other.rollback()
 
 
 def test_an_older_one_does_not_come_back_when_the_newest_is_held_back(

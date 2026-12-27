@@ -292,7 +292,9 @@ class Store:
         return ids
 
     def lock_document(self, document_id: int) -> None:
-        self.conn.execute("SELECT 1 FROM documents WHERE id = %s FOR UPDATE", (document_id,))
+        """Two people wait for each other here. "No key" because a new suggestion points at the
+        document, and one that is not finished would otherwise hold up everybody."""
+        self.conn.execute("SELECT 1 FROM documents WHERE id = %s FOR NO KEY UPDATE", (document_id,))
 
     def decisions(self, document_id: int) -> list[SavedDecision]:
         rows = self.conn.execute(
@@ -479,9 +481,14 @@ class Store:
         return int(row[0])
 
 
+# Korean letters that only fill a space, so nothing is drawn.
+EMPTY_LETTERS = "\u115f\u1160\u3164\uffa0"
+
+
 def is_visible(text: str) -> bool:
-    """Whether a person would see anything of it. The server for the assistant asks this too."""
-    return any(letter.isprintable() and letter != " " for letter in text)
+    """Whether it holds a letter or a number that a person can see. The server for the assistant
+    asks this too."""
+    return any(letter.isalnum() and letter not in EMPTY_LETTERS for letter in text)
 
 
 def _map_json(column_map: ColumnMap | None) -> Jsonb | None:

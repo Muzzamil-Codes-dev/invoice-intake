@@ -529,6 +529,54 @@ def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
     assert assistant.document(document_id)["number"] == f"{account} 1"
 
 
+@pytest.mark.parametrize("account", ["99-88-98 89988998", "55667788"])
+def test_an_account_typed_as_an_amount_never_comes_out(
+    ready: Connection, assistant: Assistant, account: str
+) -> None:
+    """All its digits fit in an amount, so a carrier with its columns swapped can do this too."""
+    Store(ready).save_carrier("third", "Third", account, LAYOUT)
+    digits = plain(account)
+    amounts = [f"{digits}.00"] if len(digits) == 8 else [f"{digits[:-2]}.{digits[-2:]}"]
+    for amount in amounts:
+        send(ready, line("A-1", "A1", amount=amount))  # says it in a reason too
+        accept(ready, send(ready, line("A-2", "A2", amount=amount)))
+        send(ready, line("A-3", "A3", subtotal=amount))
+    for row in assistant.everything().items():
+        assert digits not in plain(json.dumps(row, default=str)), row[0]
+    # Other amounts are still there.
+    [three] = [row for row in assistant.see("documents") if row["number"] == "A-3"]
+    [lines] = [row for row in assistant.see("document_lines") if row["document_id"] == three["id"]]
+    assert (three["subtotal"], lines["amount"]) == (None, Decimal("100.00"))
+
+
+def test_an_account_with_accents_is_still_that_account(
+    ready: Connection, assistant: Assistant
+) -> None:
+    Store(ready).save_carrier("third", "Third", "TEST-ACCT-000003", LAYOUT)
+    document_id = send(ready, line("T\u00c9ST-\u00c5CCT-000003", "A1"))
+    assert assistant.document(document_id)["number"] == HIDDEN
+
+
+@pytest.mark.parametrize(
+    ("carriers", "prices", "expected"),
+    [("*", "yes", 1), ('["acme"]', "yes", 0), ("*", None, 0)],
+    ids=["accounts", "manager", "operations"],
+)
+def test_nobody_can_guess_the_price_of_another_carrier(
+    ready: Connection, assistant: Assistant, carriers: str, prices: str | None, expected: int
+) -> None:
+    """A carrier could bill one shipment of another at many prices. The only line without this
+    reason would then be the price we agreed. The other reason still says that it is not theirs."""
+    document_id = send(ready, line("A-1", "O1", amount="120.00"))
+    codes = [
+        row["code"]
+        for row in assistant.see("document_reasons", carriers, prices)
+        if row["document_id"] == document_id
+    ]
+    assert codes.count("price_differs") == expected
+    assert "shipment_of_other_carrier" in codes
+
+
 @pytest.mark.parametrize("typed", ["AB123456", "ab 12-34.56", "\uff21\uff22123456"])
 def test_the_shortest_account_that_counts_is_hidden(
     ready: Connection, assistant: Assistant, typed: str
