@@ -36,6 +36,8 @@ A stopped invoice shows every reason, not only the first. For example: "The line
 
 New bank details are the likeliest sign of fraud. Accepting them covers that one invoice only, and typing over them does not make the warning go away.
 
+An AI assistant can be connected through a separate project, and can leave a suggestion on a waiting invoice. The page shows it in a card that says it can be wrong, and it fills in and ticks nothing. Whether people still check for themselves is something I have not measured.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) (tested with version 26) and a running Postgres, version 16 or later. On a Mac, [Postgres.app](https://postgresapp.com) is enough: open it and press Start.
@@ -48,7 +50,7 @@ uv sync
 uv run invoice-intake setup-demo
 ```
 
-This creates a database called `invoice_intake` with made-up carriers and shipments. Then build the page and start it.
+This creates a database called `invoice_intake` with made-up carriers and shipments. After an update, run it again: it adds the new tables and keeps your invoices. It also puts back the made-up carriers with their layouts, bank details and shipment prices, so a layout you changed in the page is lost. Then build the page and start it.
 
 ```bash
 npm --prefix frontend ci

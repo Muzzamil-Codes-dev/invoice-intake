@@ -58,7 +58,7 @@ describe("every route", () => {
 
     const { reasons } = await api.checkDocument(priced.id, {});
     const early = await api.loadDocument(priced.id, {});
-    expect(early).toEqual({ saved: false, reasons, earlier: null });
+    expect(early).toEqual({ saved: false, reasons, earlier: null, suggestion: null });
     const loaded = await api.loadDocument(priced.id, { accepted: reasons, note: "Agreed" });
     expect(loaded.document.outcome).toBe("loaded");
     // Only what the contract names is sent, because the server refuses other fields.

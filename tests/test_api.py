@@ -76,7 +76,7 @@ def test_the_list_and_one_document(client: TestClient) -> None:
     document = client.get(f"/api/documents/{document_id}").json()
     assert set(document) == {
         "id", "outcome", "duplicate", "file", "carrier", "line_count", "values", "header",
-        "rows", "sources", "reasons", "earlier", "needs_layout", "decisions",
+        "rows", "sources", "reasons", "earlier", "needs_layout", "decisions", "suggestion",
     }  # fmt: skip
     assert document["rows"][0]["number"] == 2
     assert document["sources"]["total"] == [2, 8]

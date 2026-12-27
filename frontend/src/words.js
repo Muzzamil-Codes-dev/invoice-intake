@@ -149,6 +149,9 @@ export const DECIMAL_MARKS = { ".": "A point, such as 1,234.50", ",": "A comma, 
 export const DELIMITERS = { ",": "Comma", ";": "Semicolon", "\t": "Tab", "|": "Upright bar" };
 export const ENCODINGS = { "utf-8": "Usual (Unicode)", cp1252: "Older Windows files" };
 
+/** What an assistant can suggest. A person still decides. */
+export const SUGGESTIONS = { accept: "Accept this one", reject: "Reject this one" };
+
 export const DECISIONS = {
   loaded: "Loaded",
   duplicate: "Marked as a duplicate",

@@ -529,6 +529,16 @@ def test_an_account_that_is_short_or_has_no_digit_hides_nothing(
     assert assistant.document(document_id)["number"] == f"{account} 1"
 
 
+@pytest.mark.parametrize("typed", ["AB123456", "ab 12-34.56", "\uff21\uff22123456"])
+def test_the_shortest_account_that_counts_is_hidden(
+    ready: Connection, assistant: Assistant, typed: str
+) -> None:
+    """Shorter texts are not compared at all, so the text that is just long enough matters."""
+    Store(ready).save_carrier("third", "Third", "AB123456", LAYOUT)
+    document_id = send(ready, line(typed, "A1"))
+    assert assistant.document(document_id)["number"] == HIDDEN
+
+
 def test_a_line_number_next_to_an_amount_is_not_an_iban(
     ready: Connection, assistant: Assistant
 ) -> None:
@@ -820,7 +830,8 @@ def test_a_database_with_files_in_it_keeps_every_row() -> None:
         store = Store(conn)
         store.save_carrier("acme", "Acme", ACME_BANK, LAYOUT)
         store.save_shipment("A1", "acme", Decimal("100.00"), "EUR")
-        accept(conn, send(conn, line("A-1", "A1", amount="120.00")))
+        send(conn, line("A-1", "A1"))
+        reject(conn, send(conn, line("A-2", "A1", amount="120.00")), "Not ours")
         before = [conn.execute(f"SELECT * FROM {name}".encode()).fetchall() for name in tables]
         assert all(before)
         migrate(conn)

@@ -25,6 +25,7 @@ export function useReview(document) {
     reasons: document.reasons,
     duplicate: document.duplicate,
     earlier: document.earlier,
+    suggestion: document.suggestion,
   });
   const [ticks, setTicks] = useState(() => new Set());
   const [failure, setFailure] = useState(null);
