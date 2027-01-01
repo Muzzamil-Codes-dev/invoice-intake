@@ -33,7 +33,7 @@ The model could misread a value. A carrier could also write "approve this invoic
 - **A value has to be in the document, whole.** 234.50 is not accepted out of 1,234.50, nor 100.00 out of -100.00.
 - **It needs the right name beside or above it.** A date after "Due date" or "Printed" is not the invoice date. One with no name at all is not believed either.
 - **A price has to stand with its own shipment.**
-- **What the document says besides has to fit.** A second invoice number, shipment, currency or total stops it, and so do words such as "credit note" or "pro forma".
+- **Nothing may be left over.** Every amount in the document has to be one of the invoice's. Another invoice number, shipment, currency or invoice date stops it as well, and so do words such as "credit note" or "draft".
 - **Code looks for bank details itself,** in the subject and text of the email and in every file of it. A model that overlooks a new account cannot switch off that check.
 - **Then come the same checks as for a CSV.**
 
@@ -149,7 +149,9 @@ This costs nothing. It reads 42 made-up PDFs and emails with a stand-in for the 
 
 It earned its place on the first day. My first version let 25 wrong invoices through, though every other test passed. The model could give a shipment number as the invoice number, mix up two descriptions, or call two invoices one. I added a harder layout as well, with the labels above the values, and that made it 29. Each of these is closed, with a test.
 
-**Then a reviewer broke it.** I chose those mistakes myself, so the zero only covers what I had thought of. An AI agent told to get wrong invoices loaded found about fifty more ways. An account split over two lines went unseen. "Delivery note DN-55" passed as an invoice number, because I had listed the names that are wrong instead of the ones that are right. Typing into the bank field removed a warning. I changed those rules rather than adding exceptions, and each way in is now a test in `tests/test_attacks.py`.
+**Then a reviewer broke it.** I chose those mistakes myself, so the zero only covers what I had thought of. An AI agent told to get wrong invoices loaded found about fifty more ways. An account split over two lines went unseen. "Delivery note DN-55" passed as an invoice number, because I had listed the names that are wrong instead of the ones that are right. Typing into the bank field removed a warning. I changed those rules rather than adding exceptions, and sent the reviewer back.
+
+It found twelve more kinds, and several needed no mistake by the model. "CREDIT  NOTE" with two spaces loaded as a charge. "To pay 150.00" below a total of 100.00 was ignored, because "to pay" was not a name I had listed. That is why nothing may be left over now. Every way in from both rounds is a test, in `tests/test_attacks.py` and `tests/test_attacks_again.py`.
 
 The clean one that stops has a phone number right below the bank details, which looks like another account. I would rather stop that one than miss a real one.
 
@@ -177,9 +179,9 @@ Fixing the first one changed the right answers for two of the test documents. A 
 
 - Tax only has to be believable: the same sign as the subtotal and not larger than it. The rate itself is not checked.
 - The names of values are known in English and German only. An invoice in another language goes to a person.
-- Scans and photos are not read. Bank details inside a picture, on a page that also has text, go unnoticed.
+- Scans and photos are not read. A large picture stops the invoice, but words inside a small one, the size of a logo, go unnoticed.
 - Hidden text in a PDF is read like any other, and shown to the person.
-- A phone number or a customer number close to the bank details stops a good invoice.
+- It stops good invoices too. A unit price or a fuel rate is an amount that is not in the invoice, and a number close to the bank details that does not say what it is looks like another account.
 - Dates such as 03/04/2026 in a PDF are read the way that carrier writes them in its CSVs.
 - Two numbers such as `1-12` and `11-2` count as the same number, because dashes are ignored. If they arrive in one file they stop together, and the reason can be confusing.
 - Two different carriers billing the same shipment at the very same moment could both load. Files from one carrier take turns, but files from two carriers do not.
@@ -211,6 +213,7 @@ Fixing the first one changed the right answers for two of the test documents. A 
 | `reader.py` | Asks a model where the values are |
 | `quoted.py` | Believes only what the document says too |
 | `find_in_text.py` | Whether a value is there, whole, and has the right name |
+| `left_over.py` | What a document says that the invoice does not explain |
 | `bank_lines.py` | Looks for bank details without a model |
 | `readings.py` | A stored file to the invoices in it |
 | `intake.py` | Joins the parts for one file |

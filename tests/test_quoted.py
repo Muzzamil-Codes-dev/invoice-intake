@@ -233,7 +233,8 @@ def test_an_account_in_a_form_we_do_not_know() -> None:
 
 def test_what_is_missing_is_left_to_the_checks() -> None:
     reading = read(answer(tax=None))
-    assert reading.problems == ()
+    assert problems(reading) == [("also_says", None)]
+    assert "260.00" in reading.problems[0].message  # the model left it out, code did not
     assert reading.invoice.tax is None
 
 
@@ -247,7 +248,7 @@ def test_a_value_from_the_line_of_another_shipment(part: str) -> None:
     good = answer().model_dump()["lines"]
     good[0][part], good[1][part] = good[1][part], good[0][part]
     found = problems(read(answer(lines=good)))
-    assert found == [("bad_value", f"line 1 {part}"), ("bad_value", f"line 2 {part}")]
+    assert found[:2] == [("bad_value", f"line 1 {part}"), ("bad_value", f"line 2 {part}")]
 
 
 def test_a_description_below_its_shipment_is_fine() -> None:
@@ -261,7 +262,7 @@ def test_a_description_below_its_shipment_is_fine() -> None:
 
 def test_a_shipment_that_is_on_no_line() -> None:
     reading = read(lines=[*LINES, "NF-20010      Hull to York                    10.00"])
-    assert problems(reading) == [("also_says", None)]
+    assert problems(reading) == [("also_says", None)] * 2  # the shipment and its amount
     assert "NF-20010" in reading.problems[0].message
 
 

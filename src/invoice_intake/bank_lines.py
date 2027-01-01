@@ -6,6 +6,7 @@ It would rather stop an invoice for nothing than miss one.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable, Sequence
 
 from invoice_intake.model import Reason, reason
@@ -39,9 +40,22 @@ _ON_ONE_LINE = _account(_BETWEEN)
 _OVER_LINES = _account(_BETWEEN_LINES)
 _ABOUT_MONEY = re.compile(
     r"\b(iban|bic|swift|sort code|routing|accounts?|acct|a/c|bank\w*|konto\w*|kto|blz|remit\w*"
-    r"|pay\w*|zahl\w*|transfer\w*|überweis\w*|beneficiary|wire)\b",
+    r"|pay\w*|zahl\w*|transfer\w*|überweis\w*|settle\w*|beneficiary|wire)\b",
     re.IGNORECASE,
 )
+_NEW = r"(?:new|chang\w*|updat\w*|different|moved|switched|neue\w*|ge[aä]ndert\w*)"
+_BANK = r"(?:bank\w*|accounts?|iban|konto\w*)"
+_NEW_BANK = re.compile(
+    rf"\b(?:{_NEW}\b[^.]{{0,40}}\b{_BANK}|{_BANK}\b[^.]{{0,40}}\b{_NEW})\b", re.I
+)
+# Numbers that say themselves that they are something else.
+_OTHER_NUMBER = re.compile(
+    r"\b(?:tel|telefon|telephone|phone|mobile?|mobil|cell|fax|vat|tax|ust-?id\w*|steuernummer"
+    r"|company|registration|registered|reg|hrb|customer|kundennummer)\b"
+    r"(?:[ .:#/()+\-]|\b(?:no|nr|num|number|reg|id|in|gb|de)\b){0,12}[0-9][0-9 ./()\-]*",
+    re.IGNORECASE,
+)
+_INTERNATIONAL = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,}")
 _LONG_NUMBER = re.compile(rf"[0-9](?:{_BETWEEN_LINES}[0-9]){{{SHORTEST_NUMBER - 1},}}")
 # Only amounts and days that stand alone. 12.34.56.78 is neither.
 _AMOUNT = re.compile(
@@ -51,6 +65,7 @@ _MONTH, _DAY = "(?:0?[1-9]|1[0-2])", "(?:0?[1-9]|[12][0-9]|3[01])"
 _DATE = re.compile(
     rf"(?<![0-9.,/\-])(?:20[0-9]{{2}}-{_MONTH}-{_DAY}"
     rf"|(?:{_DAY}[./-]{_MONTH}|{_MONTH}[./-]{_DAY})[./-]20[0-9]{{2}})(?![0-9]|[.,/\-][0-9])"
+    r"|(?<![0-9])[0-9]{1,2}(?:st|nd|rd|th|\.)? [^\W\d_]{3,9}\.?,? 20[0-9]{2}(?![0-9])"
 )
 
 
@@ -84,12 +99,18 @@ def has_other_account(lines: Sequence[str], explained: Iterable[str | None]) -> 
 
     `explained` are the accounts we already have, and numbers that are known to be no account.
     """
+    lines = [_plain_digits(line) for line in lines]
     text = "\n".join(lines).translate(_LOOK_ALIKES)
-    known = {_letters(item) for item in explained if item}
+    everything = _letters(text)
+    known = {
+        key for item in explained if item and (key := _letters(_plain_digits(item))) in everything
+    }
     # The longest first, or a short one would leave half of a long one behind.
     for item in sorted(known - {""}, key=len, reverse=True):
         text = _whole(item).sub(_as_long, text)
-    text = _DATE.sub(_as_long, _AMOUNT.sub(_as_long, text))
+    for pattern in (_OTHER_NUMBER, _AMOUNT, _DATE):
+        text = pattern.sub(_as_long, text)
+    accounts = [item for item in known if _INTERNATIONAL.fullmatch(item)]
 
     left = text.split("\n")
     for position, line in enumerate(lines):
@@ -98,7 +119,7 @@ def has_other_account(lines: Sequence[str], explained: Iterable[str | None]) -> 
         near = "\n".join(left[max(0, position - LINES_AROUND) : position + LINES_AROUND + 1])
         for number in _LONG_NUMBER.findall(near):
             # A sort code and an account number are also inside a British international one.
-            if not any(_letters(number) in item for item in known):
+            if not any(_letters(number) in account for account in accounts):
                 return True
     return False
 
@@ -107,10 +128,19 @@ def unplaced_number(
     lines: Sequence[str], explained: Iterable[str | None], where: str
 ) -> tuple[Reason, ...]:
     """The reason to stop if there is another account. `where` is "email" or "document"."""
-    if not has_other_account(lines, explained):
+    if has_other_account(lines, explained):
+        message = f"The {where} has a number near its bank details that we could not place."
+    elif _NEW_BANK.search(" ".join(lines)) and not find_accounts(lines):
+        message = f"The {where} speaks of a new bank, but we could not find the account."
+    else:
         return ()
-    message = f"The {where} has a number near its bank details that we could not place."
     return (reason("bank_unread", message, "bank_account"),)
+
+
+def _plain_digits(text: str) -> str:
+    """Digits of every alphabet as ours, and the letters O and l between digits as 0 and 1."""
+    text = "".join(str(unicodedata.decimal(x)) if x.isdecimal() else x for x in text)
+    return re.sub(r"(?<=[0-9])[lI](?=[0-9])", "1", re.sub(r"(?<=[0-9])[oO](?=[0-9])", "0", text))
 
 
 def _letters(text: str) -> str:

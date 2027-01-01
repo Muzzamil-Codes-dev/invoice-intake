@@ -14,7 +14,8 @@ from email.message import Message, MIMEPart
 from html.parser import HTMLParser
 from typing import Literal, cast
 
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
+from pypdf.generic import ArrayObject, DictionaryObject
 
 from invoice_intake.csv_reader import Unreadable
 from invoice_intake.values import without_hidden_letters
@@ -27,6 +28,9 @@ Kind = Literal["csv", "pdf", "email"]
 MOST_PAGES = 20
 MOST_ATTACHMENTS = 10
 LONGEST_TEXT = 30_000  # letters, so that one document cannot cost much to read
+LONGEST_COVERING = 60_000  # letters around the invoices, which nobody is asked about
+LARGEST_LOGO = 0.1  # of the page
+LARGEST_LOGO_BYTES = 20_000  # in an email, where we do not see how large it is shown
 WIDE_GAP = "   "
 PLAIN = ("7bit", "8bit", "binary")  # an email inside another one may not be packed
 CSV_ENDINGS = (".csv", ".tsv", ".txt")
@@ -36,7 +40,7 @@ CSV_ENDINGS = (".csv", ".tsv", ".txt")
 class Part:
     kind: Literal["csv", "text"]
     data: bytes = b""  # of a CSV
-    lines: tuple[str, ...] = ()  # of anything else
+    lines: tuple[str, ...] = ()  # of a CSV too if it was attached, for a letter saved as text
     problem: str | None = None
     notes: tuple[str, ...] = ()  # what we could not read of it, though we read the rest
 
@@ -81,17 +85,15 @@ def _pdf(data: bytes) -> Part:
             return Part("text", problem=f"The PDF has more than {MOST_PAGES} pages.")
         # "layout" keeps the columns of a table apart, as they are on the paper.
         pages = [_narrower(page.extract_text(extraction_mode="layout")) for page in pdf.pages]
-        added = _filled_in(pdf)
-        pictures = [
-            f"Page {number} is a picture, so we could not read it."
-            for number, (page, text) in enumerate(zip(pdf.pages, pages, strict=True), start=1)
-            if not text.strip() and page.images.keys()
-        ]
     except Exception as error:  # a damaged PDF can fail in any way at all
         raise Unreadable("unreadable_file", "The PDF is damaged.") from error
     if not any(text.strip() for text in pages):
         return Part("text", problem="The PDF has no text in it, so it is probably a scan.")
-    return replace(_text("\n".join([*pages, *added])), notes=tuple(pictures))
+    added, notes = _filled_in(pdf)
+    for number, (page, text) in enumerate(zip(pdf.pages, pages, strict=True), start=1):
+        if _shows_more(page, text):
+            notes.append(f"Page {number} has a picture or a drawing that we could not read.")
+    return replace(_text("\n".join([*pages, *added])), notes=tuple(notes))
 
 
 def _opens(pdf: PdfReader) -> bool:
@@ -101,13 +103,50 @@ def _opens(pdf: PdfReader) -> bool:
         return False
 
 
-def _filled_in(pdf: PdfReader) -> list[str]:
-    """What somebody typed into a form or a comment. It is not part of the text of a page."""
-    typed = [str(field.get("/V") or "") for field in (pdf.get_fields() or {}).values()]
-    for page in pdf.pages:
-        for item in page.get("/Annots") or ():
-            typed.append(str(item.get_object().get("/Contents") or ""))
-    return [text for text in typed if text.strip()]
+def _filled_in(pdf: PdfReader) -> tuple[list[str], list[str]]:
+    """What somebody typed into a form or a comment, and notes about what we could not open.
+
+    None of it is part of the text of a page. A good invoice is not lost if this goes wrong.
+    """
+    typed: list[str] = []
+    notes: list[str] = []
+    try:
+        for form_field in (pdf.get_fields() or {}).values():
+            if form_field.get("/FT") in ("/Tx", "/Ch"):  # text and choices, no signatures
+                typed.append(str(form_field.get("/V") or ""))
+        for page in pdf.pages:
+            comments = page.get("/Annots")
+            for item in comments if isinstance(comments, ArrayObject) else ():
+                comment = item.get_object()
+                if isinstance(comment, DictionaryObject):
+                    typed.append(str(comment.get("/Contents") or ""))
+        if pdf.attachments:
+            notes.append("The PDF has another file inside it, which we did not open.")
+    except Exception:  # a damaged form can fail in any way at all
+        notes.append("The PDF has a form or comments that we could not read.")
+    return [text for text in typed if text.strip()], notes
+
+
+def _shows_more(page: PageObject, text: str) -> bool:
+    """Whether a person sees more than the text: a picture larger than a logo, or a drawing on
+    a page that says nothing else."""
+    covered: list[float] = []
+    drawn: list[bytes] = []
+
+    def look(operator: bytes, _: object, at: list[float], __: object) -> None:
+        if operator in (b"Do", b"INLINE IMAGE", b"BI", b"EI"):
+            covered.append(abs(at[0] * at[3] - at[1] * at[2]))  # a picture is 1 x 1
+        elif operator in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
+            drawn.append(operator)
+
+    try:
+        page.extract_text(visitor_operand_before=look)
+        size = float(page.mediabox.width) * float(page.mediabox.height)
+    except Exception:  # it cannot be looked at, so a person does
+        return True
+    if not text.strip():
+        return bool(covered or drawn)
+    return sum(covered) > LARGEST_LOGO * size
 
 
 def _narrower(page: str) -> str:
@@ -160,7 +199,8 @@ def _email(data: bytes) -> SplitFile:
     _sort(message_from_bytes(data, policy=policy.default), mail)
     for picture in mail.pictures:
         name = str(picture.get("Content-ID", "")).strip("<> ")
-        if not name or f"cid:{name}" not in mail.pages:
+        is_shown = name and f"cid:{name}" in mail.pages
+        if not is_shown or len(picture.get_payload(decode=True) or b"") > LARGEST_LOGO_BYTES:
             mail.attached.append(picture)
 
     written = "\n".join(mail.texts)
@@ -169,12 +209,19 @@ def _email(data: bytes) -> SplitFile:
         return SplitFile((Part("text", problem=problem),))
     if mail.attached:
         parts = tuple(_attachment(item) for item in mail.attached)
-        return SplitFile(parts, _lines("\n".join([*mail.subjects, *mail.texts, *mail.others])))
+        return SplitFile(parts, _covering([*mail.subjects, *mail.texts, *mail.others]))
     if not written.strip():
         if mail.pictures:
             return SplitFile((Part("text", problem="The email is only a picture."),))
         raise Unreadable("empty_file", "The email has nothing in it.")
-    return SplitFile((_text(written),), _lines("\n".join([*mail.subjects, *mail.others])))
+    return SplitFile((_text(written),), _covering([*mail.subjects, *mail.others]))
+
+
+def _covering(texts: list[str]) -> tuple[str, ...]:
+    lines = _lines("\n".join(texts))
+    if sum(map(len, lines)) > LONGEST_COVERING:
+        raise Unreadable("not_read", "The email is too long for us to check.")
+    return lines
 
 
 def _sort(part: Message, mail: _Mail, is_other_version: bool = False) -> None:
@@ -230,8 +277,18 @@ def _attachment(item: Message) -> Part:
         except Unreadable:
             return Part("text", problem=f'The attached file "{name}" is damaged.')
     if kind == "csv" and name.casefold().endswith(CSV_ENDINGS):
-        return Part("csv", data=data)
+        return Part("csv", data=data, lines=_lines(_decoded(data)))
     return Part("text", problem=f'The attached file "{name}" is not a PDF or a CSV.')
+
+
+def _decoded(data: bytes) -> str:
+    """Any text, without being sure of its letters. It is only searched, never loaded."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", errors="replace")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
 
 
 class _Words(HTMLParser):
