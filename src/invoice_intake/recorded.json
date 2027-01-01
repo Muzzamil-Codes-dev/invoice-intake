@@ -1,0 +1,2250 @@
+{
+ "002b56aaea487359fe670adcdd40334b47319fa18fb83eaa93905b074a83213e": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 05/31/2026",
+   "value": "05/31/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20246 Omaha to Tulsa 1626.32",
+     "value": "1626.32"
+    },
+    "description": {
+     "quote": "NF-20246 Omaha to Tulsa 1626.32",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20246 Omaha to Tulsa 1626.32",
+     "value": "NF-20246"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007398",
+   "value": "PH007398"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1626.32",
+   "value": "1626.32"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1626.32",
+   "value": "1626.32"
+  }
+ },
+ "01c235f4ce63faf94e45b36046c2934da9467932051f6ac01a81e0b58f4f01cd": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 2,
+  "issued_on": {
+   "quote": "Invoice date: 03/06/2026",
+   "value": "03/06/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20356 Leeds to Hull, 4 pallets 630.22",
+     "value": "630.22"
+    },
+    "description": {
+     "quote": "NF-20356 Leeds to Hull, 4 pallets 630.22",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20356 Leeds to Hull, 4 pallets 630.22",
+     "value": "NF-20356"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06982",
+   "value": "HL-06982"
+  },
+  "subtotal": {
+   "quote": "Net 630.22",
+   "value": "630.22"
+  },
+  "tax": {
+   "quote": "VAT 20% 126.04",
+   "value": "126.04"
+  },
+  "total": {
+   "quote": "Total due GBP 756.26",
+   "value": "756.26"
+  }
+ },
+ "01db0a7d386b88edb17d2816758973ea6a4c8dcfa1e53b1c667d8c5a6cf063b9": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 03/05/2026",
+   "value": "03/05/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20065 Dover to Kent, part load 302.79",
+     "value": "302.79"
+    },
+    "description": {
+     "quote": "NF-20065 Dover to Kent, part load 302.79",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20065 Dover to Kent, part load 302.79",
+     "value": "NF-20065"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20070 Felixstowe container 1,146.34",
+     "value": "1,146.34"
+    },
+    "description": {
+     "quote": "NF-20070 Felixstowe container 1,146.34",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20070 Felixstowe container 1,146.34",
+     "value": "NF-20070"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06972",
+   "value": "HL-06972"
+  },
+  "subtotal": {
+   "quote": "Net 1,449.13",
+   "value": "1,449.13"
+  },
+  "tax": {
+   "quote": "VAT 20% 289.83",
+   "value": "289.83"
+  },
+  "total": {
+   "quote": "Total due GBP 1,748.96",
+   "value": "1,748.96"
+  }
+ },
+ "061d68137a8c2f1f5121e0af9df8a00d3470f16b7539e20eab39f4b17c893750": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 24.04.2026",
+   "value": "24.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20169 Teilladung Düsseldorf 413,50",
+     "value": "413,50"
+    },
+    "description": {
+     "quote": "NF-20169 Teilladung Düsseldorf 413,50",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20169 Teilladung Düsseldorf 413,50",
+     "value": "NF-20169"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20177 München nach Köln 1.586,20",
+     "value": "1.586,20"
+    },
+    "description": {
+     "quote": "NF-20177 München nach Köln 1.586,20",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20177 München nach Köln 1.586,20",
+     "value": "NF-20177"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8664",
+   "value": "2026/8664"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 1.999,70",
+   "value": "1.999,70"
+  },
+  "tax": {
+   "quote": "MwSt 19% 379,94",
+   "value": "379,94"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 2.379,64",
+   "value": "2.379,64"
+  }
+ },
+ "0d3a6be8f22d33c8f63ab73aae2f17f90287cee6a5e5b36cff19c12c2fd65ce6": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 06/05/2026",
+   "value": "06/05/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20365 Dover to Kent, part load 375.77",
+     "value": "375.77"
+    },
+    "description": {
+     "quote": "NF-20365 Dover to Kent, part load 375.77",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20365 Dover to Kent, part load 375.77",
+     "value": "NF-20365"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06987",
+   "value": "HL-06987"
+  },
+  "subtotal": {
+   "quote": "Net 375.77",
+   "value": "375.77"
+  },
+  "tax": {
+   "quote": "VAT 20% 75.15",
+   "value": "75.15"
+  },
+  "total": {
+   "quote": "Total due GBP 450.92",
+   "value": "450.92"
+  }
+ },
+ "137ff736fd784df262ec3fe90bf9bf9393432b0190bc39845fa97ff83a0ceb08": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 13.04.2026",
+   "value": "13.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20142 Teilladung Düsseldorf 1.113,56",
+     "value": "1.113,56"
+    },
+    "description": {
+     "quote": "NF-20142 Teilladung Düsseldorf 1.113,56",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20142 Teilladung Düsseldorf 1.113,56",
+     "value": "NF-20142"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8656",
+   "value": "2026/8656"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 1.113,56",
+   "value": "1.113,56"
+  },
+  "tax": {
+   "quote": "MwSt 19% 211,58",
+   "value": "211,58"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 1.325,14",
+   "value": "1.325,14"
+  }
+ },
+ "1da2f6385f5ff03d26f5e63d63e13c687cf060ce5237da55f912c4049a909133": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 06/14/2026",
+   "value": "06/14/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20240 Fargo to Boise, 53\" trailer 321.67",
+     "value": "321.67"
+    },
+    "description": {
+     "quote": "NF-20240 Fargo to Boise, 53\" trailer 321.67",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20240 Fargo to Boise, 53\" trailer 321.67",
+     "value": "NF-20240"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20243 Fargo to Boise, 53\" trailer 1260.55",
+     "value": "1260.55"
+    },
+    "description": {
+     "quote": "NF-20243 Fargo to Boise, 53\" trailer 1260.55",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20243 Fargo to Boise, 53\" trailer 1260.55",
+     "value": "NF-20243"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007397",
+   "value": "PH007397"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1582.22",
+   "value": "1582.22"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1582.22",
+   "value": "1582.22"
+  }
+ },
+ "231724f5e976f61c04818007f33bbb392066d735a739e40b23dd45150d1f02aa": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 24/04/2026",
+   "value": "24/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20008 Felixstowe container 1,264.45",
+     "value": "1,264.45"
+    },
+    "description": {
+     "quote": "NF-20008 Felixstowe container 1,264.45",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20008 Felixstowe container 1,264.45",
+     "value": "NF-20008"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20012 Felixstowe container 564.07",
+     "value": "564.07"
+    },
+    "description": {
+     "quote": "NF-20012 Felixstowe container 564.07",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20012 Felixstowe container 564.07",
+     "value": "NF-20012"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06956",
+   "value": "HL-06956"
+  },
+  "subtotal": {
+   "quote": "Net 1,828.52",
+   "value": "1,828.52"
+  },
+  "tax": {
+   "quote": "VAT 20% 365.70",
+   "value": "365.70"
+  },
+  "total": {
+   "quote": "Total due GBP 2,194.22",
+   "value": "2,194.22"
+  }
+ },
+ "29058928e641b20b0080c4253f2227c28f77906588e9d89573b9fb454b79193c": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 15.04.2026",
+   "value": "15.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20129 München nach Köln 1.413,96",
+     "value": "1.413,96"
+    },
+    "description": {
+     "quote": "NF-20129 München nach Köln 1.413,96",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20129 München nach Köln 1.413,96",
+     "value": "NF-20129"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20132 Teilladung Düsseldorf 1.178,98",
+     "value": "1.178,98"
+    },
+    "description": {
+     "quote": "NF-20132 Teilladung Düsseldorf 1.178,98",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20132 Teilladung Düsseldorf 1.178,98",
+     "value": "NF-20132"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8650",
+   "value": "2026/8650"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 2.592,94",
+   "value": "2.592,94"
+  },
+  "tax": {
+   "quote": "MwSt 19% 492,66",
+   "value": "492,66"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 3.085,60",
+   "value": "3.085,60"
+  }
+ },
+ "290e08dd4937fec784c6b755787237509690e9f8de4906fd0dd0e0b2a6a37af6": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 27.04.2026",
+   "value": "27.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20139 München nach Köln 1.182,98",
+     "value": "1.182,98"
+    },
+    "description": {
+     "quote": "NF-20139 München nach Köln 1.182,98",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20139 München nach Köln 1.182,98",
+     "value": "NF-20139"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8651",
+   "value": "2026/8651"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 1.182,98",
+   "value": "1.182,98"
+  },
+  "tax": {
+   "quote": "MwSt 19% 224,77",
+   "value": "224,77"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 1.407,75",
+   "value": "1.407,75"
+  }
+ },
+ "2cb19b9ccdddbfd821009c86084af85bd2677e06579a548a86011cc976fb5d1c": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000999",
+   "value": "TEST-ACCT-000999"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 04/11/2026",
+   "value": "04/11/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20268 Fargo to Boise, 53\" trailer 419.59",
+     "value": "419.59"
+    },
+    "description": {
+     "quote": "NF-20268 Fargo to Boise, 53\" trailer 419.59",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20268 Fargo to Boise, 53\" trailer 419.59",
+     "value": "NF-20268"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007407",
+   "value": "PH007407"
+  },
+  "subtotal": {
+   "quote": "Subtotal 419.59",
+   "value": "419.59"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 419.59",
+   "value": "419.59"
+  }
+ },
+ "3c2206eb75ed990641beb2739c014607b4eef78183ac15e9e454d0dca2245007": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 10/04/2026",
+   "value": "10/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "1,717.81"
+    },
+    "description": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "NF-20375"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06995",
+   "value": "HL-06995"
+  },
+  "subtotal": {
+   "quote": "Net 1,717.81",
+   "value": "1,717.81"
+  },
+  "tax": {
+   "quote": "VAT 20% 343.56",
+   "value": "343.56"
+  },
+  "total": {
+   "quote": "Total due GBP 2,061.37",
+   "value": "2,061.37"
+  }
+ },
+ "3d203b8c9d03af16412906e3b69d3403ed2b48128b933976a37c578449dc02e3": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 03/06/2026",
+   "value": "03/06/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20055 Leeds to Hull, 4 pallets 1,629.16",
+     "value": "1,629.16"
+    },
+    "description": {
+     "quote": "NF-20055 Leeds to Hull, 4 pallets 1,629.16",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20055 Leeds to Hull, 4 pallets 1,629.16",
+     "value": "NF-20055"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20064 Felixstowe container 692.48",
+     "value": "692.48"
+    },
+    "description": {
+     "quote": "NF-20064 Felixstowe container 692.48",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20064 Felixstowe container 692.48",
+     "value": "NF-20064"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06971",
+   "value": "HL-06971"
+  },
+  "subtotal": {
+   "quote": "Net 2,321.64",
+   "value": "2,321.64"
+  },
+  "tax": {
+   "quote": "VAT 20% 464.33",
+   "value": "464.33"
+  },
+  "total": {
+   "quote": "Total due GBP 2,785.97",
+   "value": "2,785.97"
+  }
+ },
+ "41fe0d0307ad36211f13b97c0ee9fbb9cbefbbfbda12973556e57afa2946928c": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 25/04/2026",
+   "value": "25/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20031 Felixstowe container 1,794.21",
+     "value": "1,794.21"
+    },
+    "description": {
+     "quote": "NF-20031 Felixstowe container 1,794.21",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20031 Felixstowe container 1,794.21",
+     "value": "NF-20031"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20034 Leeds to Hull, 4 pallets 1,713.49",
+     "value": "1,713.49"
+    },
+    "description": {
+     "quote": "NF-20034 Leeds to Hull, 4 pallets 1,713.49",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20034 Leeds to Hull, 4 pallets 1,713.49",
+     "value": "NF-20034"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20043 Leeds to Hull, 4 pallets 245.58",
+     "value": "245.58"
+    },
+    "description": {
+     "quote": "NF-20043 Leeds to Hull, 4 pallets 245.58",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20043 Leeds to Hull, 4 pallets 245.58",
+     "value": "NF-20043"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06964",
+   "value": "HL-06964"
+  },
+  "subtotal": {
+   "quote": "Net 3,753.28",
+   "value": "3,753.28"
+  },
+  "tax": {
+   "quote": "VAT 20% 750.66",
+   "value": "750.66"
+  },
+  "total": {
+   "quote": "Total due GBP 4,503.94",
+   "value": "4,503.94"
+  }
+ },
+ "483ad2eaa0f9965aed04d3fea4dbc55f33cbfc2aaa6bfa5691ced696f7b507f9": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 04/29/2026",
+   "value": "04/29/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20301 Wichita drop and hook 1292.73",
+     "value": "1292.73"
+    },
+    "description": {
+     "quote": "NF-20301 Wichita drop and hook 1292.73",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20301 Wichita drop and hook 1292.73",
+     "value": "NF-20301"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20303 Wichita drop and hook 1439.73",
+     "value": "1439.73"
+    },
+    "description": {
+     "quote": "NF-20303 Wichita drop and hook 1439.73",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20303 Wichita drop and hook 1439.73",
+     "value": "NF-20303"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20304 Wichita drop and hook 893.26",
+     "value": "893.26"
+    },
+    "description": {
+     "quote": "NF-20304 Wichita drop and hook 893.26",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20304 Wichita drop and hook 893.26",
+     "value": "NF-20304"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20306 Omaha to Tulsa 1340.79",
+     "value": "1340.79"
+    },
+    "description": {
+     "quote": "NF-20306 Omaha to Tulsa 1340.79",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20306 Omaha to Tulsa 1340.79",
+     "value": "NF-20306"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20310 Fargo to Boise, 53\" trailer 375.92",
+     "value": "375.92"
+    },
+    "description": {
+     "quote": "NF-20310 Fargo to Boise, 53\" trailer 375.92",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20310 Fargo to Boise, 53\" trailer 375.92",
+     "value": "NF-20310"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20318 Omaha to Tulsa 750.64",
+     "value": "750.64"
+    },
+    "description": {
+     "quote": "NF-20318 Omaha to Tulsa 750.64",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20318 Omaha to Tulsa 750.64",
+     "value": "NF-20318"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20324 Omaha to Tulsa 869.13",
+     "value": "869.13"
+    },
+    "description": {
+     "quote": "NF-20324 Omaha to Tulsa 869.13",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20324 Omaha to Tulsa 869.13",
+     "value": "NF-20324"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20328 Omaha to Tulsa 1438.94",
+     "value": "1438.94"
+    },
+    "description": {
+     "quote": "NF-20328 Omaha to Tulsa 1438.94",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20328 Omaha to Tulsa 1438.94",
+     "value": "NF-20328"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20334 Fargo to Boise, 53\" trailer 1238.49",
+     "value": "1238.49"
+    },
+    "description": {
+     "quote": "NF-20334 Fargo to Boise, 53\" trailer 1238.49",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20334 Fargo to Boise, 53\" trailer 1238.49",
+     "value": "NF-20334"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20338 Fargo to Boise, 53\" trailer 937.10",
+     "value": "937.10"
+    },
+    "description": {
+     "quote": "NF-20338 Fargo to Boise, 53\" trailer 937.10",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20338 Fargo to Boise, 53\" trailer 937.10",
+     "value": "NF-20338"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20343 Wichita drop and hook 600.37",
+     "value": "600.37"
+    },
+    "description": {
+     "quote": "NF-20343 Wichita drop and hook 600.37",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20343 Wichita drop and hook 600.37",
+     "value": "NF-20343"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20350 Omaha to Tulsa 605.05",
+     "value": "605.05"
+    },
+    "description": {
+     "quote": "NF-20350 Omaha to Tulsa 605.05",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20350 Omaha to Tulsa 605.05",
+     "value": "NF-20350"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007418",
+   "value": "PH007418"
+  },
+  "subtotal": {
+   "quote": "Subtotal 11782.15",
+   "value": "11782.15"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 11782.15",
+   "value": "11782.15"
+  }
+ },
+ "5f4fac5ed928d6362c6f7691eb4dad961ea6838ecf82858a329a9f0c082af084": {
+  "bank_account": null,
+  "currency": null,
+  "invoice_count": 0,
+  "issued_on": null,
+  "lines": [],
+  "number": null,
+  "subtotal": null,
+  "tax": null,
+  "total": null
+ },
+ "620bdcfd2275877125f92a6a65c811aa47fa60498c39d337104ec7748b4bac0c": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 04/04/2026",
+   "value": "04/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20076 Felixstowe container 932.05",
+     "value": "932.05"
+    },
+    "description": {
+     "quote": "NF-20076 Felixstowe container 932.05",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20076 Felixstowe container 932.05",
+     "value": "NF-20076"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06975",
+   "value": "HL-06975"
+  },
+  "subtotal": {
+   "quote": "Net 932.05",
+   "value": "932.05"
+  },
+  "tax": {
+   "quote": "VAT 20% 186.41",
+   "value": "186.41"
+  },
+  "total": {
+   "quote": "Total due GBP 1,118.46",
+   "value": "1,118.46"
+  }
+ },
+ "6b55818a8a8781dc3b16e488493838137f1fd8fc80f72a093cc8d9b3f53956dd": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 12/04/2026",
+   "value": "12/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20014 Dover to Kent, part load 1,250.71",
+     "value": "1,250.71"
+    },
+    "description": {
+     "quote": "NF-20014 Dover to Kent, part load 1,250.71",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20014 Dover to Kent, part load 1,250.71",
+     "value": "NF-20014"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06958",
+   "value": "HL-06958"
+  },
+  "subtotal": {
+   "quote": "Net 1,250.71",
+   "value": "1,250.71"
+  },
+  "tax": {
+   "quote": "VAT 20% 250.14",
+   "value": "250.14"
+  },
+  "total": {
+   "quote": "Total due GBP 1,500.85",
+   "value": "1,500.85"
+  }
+ },
+ "6f65d5a7497f98855cafd1e6cb3f8c476ba14926626ed0e10676d3b89199f69e": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 27.04.2026",
+   "value": "27.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20143 München nach Köln 463,67",
+     "value": "463,67"
+    },
+    "description": {
+     "quote": "NF-20143 München nach Köln 463,67",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20143 München nach Köln 463,67",
+     "value": "NF-20143"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20151 München nach Köln 757,05",
+     "value": "757,05"
+    },
+    "description": {
+     "quote": "NF-20151 München nach Köln 757,05",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20151 München nach Köln 757,05",
+     "value": "NF-20151"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20157 Lübeck nach Kiel; Kühlware 856,79",
+     "value": "856,79"
+    },
+    "description": {
+     "quote": "NF-20157 Lübeck nach Kiel; Kühlware 856,79",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20157 Lübeck nach Kiel; Kühlware 856,79",
+     "value": "NF-20157"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8657",
+   "value": "2026/8657"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 2.077,51",
+   "value": "2.077,51"
+  },
+  "tax": {
+   "quote": "MwSt 19% 394,73",
+   "value": "394,73"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 2.472,24",
+   "value": "2.472,24"
+  }
+ },
+ "7359666488ad6138fb0a8e08242a20945cea3c8b77a0c49dd089914304f72a93": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 29/05/2026",
+   "value": "29/05/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20386 Leeds to Hull, 4 pallets 1,760.30",
+     "value": "1,760.30"
+    },
+    "description": {
+     "quote": "NF-20386 Leeds to Hull, 4 pallets 1,760.30",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20386 Leeds to Hull, 4 pallets 1,760.30",
+     "value": "NF-20386"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-07003",
+   "value": "HL-07003"
+  },
+  "subtotal": {
+   "quote": "Net 1,760.30",
+   "value": "1,760.30"
+  },
+  "tax": {
+   "quote": "VAT 20% 352.06",
+   "value": "352.06"
+  },
+  "total": {
+   "quote": "Total due GBP 2,112.36",
+   "value": "2,112.36"
+  }
+ },
+ "773bdeedcb0720da0d50364ae0779ac003d11cf945f43709ace2e423678ef2a0": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 10/04/2026",
+   "value": "10/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "1,717.81"
+    },
+    "description": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20375 Dover to Kent, part load 1,717.81",
+     "value": "NF-20375"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06996",
+   "value": "HL-06996"
+  },
+  "subtotal": {
+   "quote": "Net 1,717.81",
+   "value": "1,717.81"
+  },
+  "tax": {
+   "quote": "VAT 20% 343.56",
+   "value": "343.56"
+  },
+  "total": {
+   "quote": "Total due GBP 2,061.37",
+   "value": "2,061.37"
+  }
+ },
+ "7ff32e0bf6e57f5d032002106d9be9fee8806dba782929554542c7123a1f561f": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 13.06.2026",
+   "value": "13.06.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20192 München nach Köln 352,20",
+     "value": "352,20"
+    },
+    "description": {
+     "quote": "NF-20192 München nach Köln 352,20",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20192 München nach Köln 352,20",
+     "value": "NF-20192"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20193 Lübeck nach Kiel; Kühlware 1.423,11",
+     "value": "1.423,11"
+    },
+    "description": {
+     "quote": "NF-20193 Lübeck nach Kiel; Kühlware 1.423,11",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20193 Lübeck nach Kiel; Kühlware 1.423,11",
+     "value": "NF-20193"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20197 Lübeck nach Kiel; Kühlware 1.106,58",
+     "value": "1.106,58"
+    },
+    "description": {
+     "quote": "NF-20197 Lübeck nach Kiel; Kühlware 1.106,58",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20197 Lübeck nach Kiel; Kühlware 1.106,58",
+     "value": "NF-20197"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20204 Lübeck nach Kiel; Kühlware 1.643,60",
+     "value": "1.643,60"
+    },
+    "description": {
+     "quote": "NF-20204 Lübeck nach Kiel; Kühlware 1.643,60",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20204 Lübeck nach Kiel; Kühlware 1.643,60",
+     "value": "NF-20204"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20209 München nach Köln 1.443,34",
+     "value": "1.443,34"
+    },
+    "description": {
+     "quote": "NF-20209 München nach Köln 1.443,34",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20209 München nach Köln 1.443,34",
+     "value": "NF-20209"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20211 München nach Köln 411,35",
+     "value": "411,35"
+    },
+    "description": {
+     "quote": "NF-20211 München nach Köln 411,35",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20211 München nach Köln 411,35",
+     "value": "NF-20211"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20219 Teilladung Düsseldorf 1.546,34",
+     "value": "1.546,34"
+    },
+    "description": {
+     "quote": "NF-20219 Teilladung Düsseldorf 1.546,34",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20219 Teilladung Düsseldorf 1.546,34",
+     "value": "NF-20219"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20221 München nach Köln 814,57",
+     "value": "814,57"
+    },
+    "description": {
+     "quote": "NF-20221 München nach Köln 814,57",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20221 München nach Köln 814,57",
+     "value": "NF-20221"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20225 München nach Köln 123,44",
+     "value": "123,44"
+    },
+    "description": {
+     "quote": "NF-20225 München nach Köln 123,44",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20225 München nach Köln 123,44",
+     "value": "NF-20225"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20230 Lübeck nach Kiel; Kühlware 1.158,53",
+     "value": "1.158,53"
+    },
+    "description": {
+     "quote": "NF-20230 Lübeck nach Kiel; Kühlware 1.158,53",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20230 Lübeck nach Kiel; Kühlware 1.158,53",
+     "value": "NF-20230"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20234 München nach Köln 238,48",
+     "value": "238,48"
+    },
+    "description": {
+     "quote": "NF-20234 München nach Köln 238,48",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20234 München nach Köln 238,48",
+     "value": "NF-20234"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20237 Lübeck nach Kiel; Kühlware 819,14",
+     "value": "819,14"
+    },
+    "description": {
+     "quote": "NF-20237 Lübeck nach Kiel; Kühlware 819,14",
+     "value": "Lübeck nach Kiel; Kühlware"
+    },
+    "shipment": {
+     "quote": "NF-20237 Lübeck nach Kiel; Kühlware 819,14",
+     "value": "NF-20237"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8675",
+   "value": "2026/8675"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 11.080,68",
+   "value": "11.080,68"
+  },
+  "tax": {
+   "quote": "MwSt 19% 2.105,33",
+   "value": "2.105,33"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 13.186,01",
+   "value": "13.186,01"
+  }
+ },
+ "822263ba06a67e6621edac484fb01b8aa5bf4bd178f284bd31d0b01b3fb2f047": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 24.05.2026",
+   "value": "24.05.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20191 Teilladung Düsseldorf 1.594,88",
+     "value": "1.594,88"
+    },
+    "description": {
+     "quote": "NF-20191 Teilladung Düsseldorf 1.594,88",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20191 Teilladung Düsseldorf 1.594,88",
+     "value": "NF-20191"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8670",
+   "value": "2026/8670"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 1.594,88",
+   "value": "1.594,88"
+  },
+  "tax": {
+   "quote": "MwSt 19% 303,03",
+   "value": "303,03"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 1.897,91",
+   "value": "1.897,91"
+  }
+ },
+ "8ce0165f8357aa7e8ff15638daba4646641da7857f2e9a0306874007dab90e0d": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 9999 9999 9999",
+   "value": "DE00 TEST 9999 9999 9999"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 18.05.2026",
+   "value": "18.05.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20161 Teilladung Düsseldorf 120,65",
+     "value": "120,65"
+    },
+    "description": {
+     "quote": "NF-20161 Teilladung Düsseldorf 120,65",
+     "value": "Teilladung Düsseldorf"
+    },
+    "shipment": {
+     "quote": "NF-20161 Teilladung Düsseldorf 120,65",
+     "value": "NF-20161"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8660",
+   "value": "2026/8660"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 120,65",
+   "value": "120,65"
+  },
+  "tax": {
+   "quote": "MwSt 19% 22,92",
+   "value": "22,92"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 143,57",
+   "value": "143,57"
+  }
+ },
+ "963d3a0237bbf0f3e84f94e1da92d6b0c3c6c0f9b354e1a717c11218547f1389": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "14/04/2026",
+   "value": "14/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20380 Leeds to Hull, 4 pallets 1,672.66",
+     "value": "1,672.66"
+    },
+    "description": {
+     "quote": "NF-20380 Leeds to Hull, 4 pallets 1,672.66",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20380 Leeds to Hull, 4 pallets 1,672.66",
+     "value": "NF-20380"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20385 Dover to Kent, part load 1,575.74",
+     "value": "1,575.74"
+    },
+    "description": {
+     "quote": "NF-20385 Dover to Kent, part load 1,575.74",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20385 Dover to Kent, part load 1,575.74",
+     "value": "NF-20385"
+    }
+   }
+  ],
+  "number": {
+   "quote": "HL-06999",
+   "value": "HL-06999"
+  },
+  "subtotal": {
+   "quote": "Net 3,248.40",
+   "value": "3,248.40"
+  },
+  "tax": {
+   "quote": "VAT 20% 649.68",
+   "value": "649.68"
+  },
+  "total": {
+   "quote": "Total due GBP 3,898.08",
+   "value": "3,898.08"
+  }
+ },
+ "9c9a291333f760002ac58a9ead68665803caca2a2e3c0a0b8f9b55f7e4ee390a": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 21/05/2026",
+   "value": "21/05/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20023 Leeds to Hull, 4 pallets 1,743.17",
+     "value": "1,743.17"
+    },
+    "description": {
+     "quote": "NF-20023 Leeds to Hull, 4 pallets 1,743.17",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20023 Leeds to Hull, 4 pallets 1,743.17",
+     "value": "NF-20023"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06963",
+   "value": "HL-06963"
+  },
+  "subtotal": {
+   "quote": "Net 1,743.17",
+   "value": "1,743.17"
+  },
+  "tax": {
+   "quote": "VAT 20% 348.63",
+   "value": "348.63"
+  },
+  "total": {
+   "quote": "Total due GBP 2,091.80",
+   "value": "2,091.80"
+  }
+ },
+ "9fceabfeca86b79a97cde54dceb5b741476ba6ee9c2f51e0d25bf8688e2197cf": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 04/10/2026",
+   "value": "04/10/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20252 Omaha to Tulsa 897.37",
+     "value": "897.37"
+    },
+    "description": {
+     "quote": "NF-20252 Omaha to Tulsa 897.37",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20252 Omaha to Tulsa 897.37",
+     "value": "NF-20252"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007399",
+   "value": "PH007399"
+  },
+  "subtotal": {
+   "quote": "Subtotal 897.37",
+   "value": "897.37"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 897.37",
+   "value": "897.37"
+  }
+ },
+ "bd16de815f65743f42996f8c33f33922f42bbc7e449200b8d42aacaa807b05d9": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 05/03/2026",
+   "value": "05/03/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20284 Omaha to Tulsa 1607.45",
+     "value": "1607.45"
+    },
+    "description": {
+     "quote": "NF-20284 Omaha to Tulsa 1607.45",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20284 Omaha to Tulsa 1607.45",
+     "value": "NF-20284"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20286 Omaha to Tulsa 290.24",
+     "value": "290.24"
+    },
+    "description": {
+     "quote": "NF-20286 Omaha to Tulsa 290.24",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20286 Omaha to Tulsa 290.24",
+     "value": "NF-20286"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007409",
+   "value": "PH007409"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1897.69",
+   "value": "1897.69"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1907.69",
+   "value": "1907.69"
+  }
+ },
+ "bd26803e9712acd9c558087e5a0e5c026c1126365aecb20481799831ea9b212a": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 9999 9999 9999",
+   "value": "GB00 TEST 9999 9999 9999"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 12/05/2026",
+   "value": "12/05/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20047 Leeds to Hull, 4 pallets 1,651.86",
+     "value": "1,651.86"
+    },
+    "description": {
+     "quote": "NF-20047 Leeds to Hull, 4 pallets 1,651.86",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20047 Leeds to Hull, 4 pallets 1,651.86",
+     "value": "NF-20047"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06968",
+   "value": "HL-06968"
+  },
+  "subtotal": {
+   "quote": "Net 1,651.86",
+   "value": "1,651.86"
+  },
+  "tax": {
+   "quote": "VAT 20% 330.37",
+   "value": "330.37"
+  },
+  "total": {
+   "quote": "Total due GBP 1,982.23",
+   "value": "1,982.23"
+  }
+ },
+ "c0596471212ba521ed1ea24b449457d82f01ad7880b637c514debe293b84b001": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 05/19/2026",
+   "value": "05/19/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20276 Fargo to Boise, 53\" trailer 283.60",
+     "value": "283.60"
+    },
+    "description": {
+     "quote": "NF-20276 Fargo to Boise, 53\" trailer 283.60",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20276 Fargo to Boise, 53\" trailer 283.60",
+     "value": "NF-20276"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20277 Wichita drop and hook 1390.52",
+     "value": "1390.52"
+    },
+    "description": {
+     "quote": "NF-20277 Wichita drop and hook 1390.52",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20277 Wichita drop and hook 1390.52",
+     "value": "NF-20277"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007408",
+   "value": "PH007408"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1674.12",
+   "value": "1674.12"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1674.12",
+   "value": "1674.12"
+  }
+ },
+ "d8af4e781e55f9d0e5ebc67aa5603f70635b12d77f3246275a000252a774fdae": {
+  "bank_account": {
+   "quote": "Bankverbindung: DE00 TEST 0000 0000 0002",
+   "value": "DE00 TEST 0000 0000 0002"
+  },
+  "currency": {
+   "quote": "Gesamtbetrag EUR",
+   "value": "EUR"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Rechnungsdatum: 26.04.2026",
+   "value": "26.04.2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20180 München nach Köln 894,77",
+     "value": "894,77"
+    },
+    "description": {
+     "quote": "NF-20180 München nach Köln 894,77",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20180 München nach Köln 894,77",
+     "value": "NF-20180"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20184 München nach Köln 577,55",
+     "value": "577,55"
+    },
+    "description": {
+     "quote": "NF-20184 München nach Köln 577,55",
+     "value": "München nach Köln"
+    },
+    "shipment": {
+     "quote": "NF-20184 München nach Köln 577,55",
+     "value": "NF-20184"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Rechnung Nr. 2026/8669",
+   "value": "2026/8669"
+  },
+  "subtotal": {
+   "quote": "Zwischensumme 1.472,32",
+   "value": "1.472,32"
+  },
+  "tax": {
+   "quote": "MwSt 19% 279,74",
+   "value": "279,74"
+  },
+  "total": {
+   "quote": "Gesamtbetrag EUR 1.762,06",
+   "value": "1.762,06"
+  }
+ },
+ "e1d93aa43543716badda4f8165fdcd2d35a15b5e9db8751c734e5d3f9e2e849c": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 05/29/2026",
+   "value": "05/29/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20293 Fargo to Boise, 53\" trailer 1195.46",
+     "value": "1195.46"
+    },
+    "description": {
+     "quote": "NF-20293 Fargo to Boise, 53\" trailer 1195.46",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20293 Fargo to Boise, 53\" trailer 1195.46",
+     "value": "NF-20293"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007414",
+   "value": "PH007414"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1195.46",
+   "value": "1195.46"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1195.46",
+   "value": "1195.46"
+  }
+ },
+ "e2b103be2193012dbf197e61fdab763038d130729e1eaab5a0b048eca753fe1c": {
+  "bank_account": {
+   "quote": "Remit to account TEST-ACCT-000003",
+   "value": "TEST-ACCT-000003"
+  },
+  "currency": {
+   "quote": "TOTAL DUE USD",
+   "value": "USD"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Bill date 05/18/2026",
+   "value": "05/18/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20260 Wichita drop and hook 256.34",
+     "value": "256.34"
+    },
+    "description": {
+     "quote": "NF-20260 Wichita drop and hook 256.34",
+     "value": "Wichita drop and hook"
+    },
+    "shipment": {
+     "quote": "NF-20260 Wichita drop and hook 256.34",
+     "value": "NF-20260"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20265 Omaha to Tulsa 915.98",
+     "value": "915.98"
+    },
+    "description": {
+     "quote": "NF-20265 Omaha to Tulsa 915.98",
+     "value": "Omaha to Tulsa"
+    },
+    "shipment": {
+     "quote": "NF-20265 Omaha to Tulsa 915.98",
+     "value": "NF-20265"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20267 Fargo to Boise, 53\" trailer 277.29",
+     "value": "277.29"
+    },
+    "description": {
+     "quote": "NF-20267 Fargo to Boise, 53\" trailer 277.29",
+     "value": "Fargo to Boise, 53\" trailer"
+    },
+    "shipment": {
+     "quote": "NF-20267 Fargo to Boise, 53\" trailer 277.29",
+     "value": "NF-20267"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Bill number PH007404",
+   "value": "PH007404"
+  },
+  "subtotal": {
+   "quote": "Subtotal 1449.61",
+   "value": "1449.61"
+  },
+  "tax": {
+   "quote": "Tax 0.00",
+   "value": "0.00"
+  },
+  "total": {
+   "quote": "TOTAL DUE USD 1449.61",
+   "value": "1449.61"
+  }
+ },
+ "f1276167caeb1c1666a9170c087b161caf7a0e763abab51bd6b1d015633a0534": {
+  "bank_account": {
+   "quote": "Please pay to GB00 TEST 0000 0000 0001",
+   "value": "GB00 TEST 0000 0000 0001"
+  },
+  "currency": {
+   "quote": "Total due GBP",
+   "value": "GBP"
+  },
+  "invoice_count": 1,
+  "issued_on": {
+   "quote": "Invoice date: 25/04/2026",
+   "value": "25/04/2026"
+  },
+  "lines": [
+   {
+    "amount": {
+     "quote": "NF-20078 Leeds to Hull, 4 pallets 1,556.24",
+     "value": "1,556.24"
+    },
+    "description": {
+     "quote": "NF-20078 Leeds to Hull, 4 pallets 1,556.24",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20078 Leeds to Hull, 4 pallets 1,556.24",
+     "value": "NF-20078"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20085 Dover to Kent, part load 362.59",
+     "value": "362.59"
+    },
+    "description": {
+     "quote": "NF-20085 Dover to Kent, part load 362.59",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20085 Dover to Kent, part load 362.59",
+     "value": "NF-20085"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20092 Leeds to Hull, 4 pallets 255.18",
+     "value": "255.18"
+    },
+    "description": {
+     "quote": "NF-20092 Leeds to Hull, 4 pallets 255.18",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20092 Leeds to Hull, 4 pallets 255.18",
+     "value": "NF-20092"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20093 Leeds to Hull, 4 pallets 639.68",
+     "value": "639.68"
+    },
+    "description": {
+     "quote": "NF-20093 Leeds to Hull, 4 pallets 639.68",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20093 Leeds to Hull, 4 pallets 639.68",
+     "value": "NF-20093"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20094 Dover to Kent, part load 1,312.04",
+     "value": "1,312.04"
+    },
+    "description": {
+     "quote": "NF-20094 Dover to Kent, part load 1,312.04",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20094 Dover to Kent, part load 1,312.04",
+     "value": "NF-20094"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20101 Leeds to Hull, 4 pallets 1,180.45",
+     "value": "1,180.45"
+    },
+    "description": {
+     "quote": "NF-20101 Leeds to Hull, 4 pallets 1,180.45",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20101 Leeds to Hull, 4 pallets 1,180.45",
+     "value": "NF-20101"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20105 Dover to Kent, part load 787.20",
+     "value": "787.20"
+    },
+    "description": {
+     "quote": "NF-20105 Dover to Kent, part load 787.20",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20105 Dover to Kent, part load 787.20",
+     "value": "NF-20105"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20107 Dover to Kent, part load 895.81",
+     "value": "895.81"
+    },
+    "description": {
+     "quote": "NF-20107 Dover to Kent, part load 895.81",
+     "value": "Dover to Kent, part load"
+    },
+    "shipment": {
+     "quote": "NF-20107 Dover to Kent, part load 895.81",
+     "value": "NF-20107"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20108 Leeds to Hull, 4 pallets 1,154.92",
+     "value": "1,154.92"
+    },
+    "description": {
+     "quote": "NF-20108 Leeds to Hull, 4 pallets 1,154.92",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20108 Leeds to Hull, 4 pallets 1,154.92",
+     "value": "NF-20108"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20111 Felixstowe container 725.89",
+     "value": "725.89"
+    },
+    "description": {
+     "quote": "NF-20111 Felixstowe container 725.89",
+     "value": "Felixstowe container"
+    },
+    "shipment": {
+     "quote": "NF-20111 Felixstowe container 725.89",
+     "value": "NF-20111"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20113 Leeds to Hull, 4 pallets 108.71",
+     "value": "108.71"
+    },
+    "description": {
+     "quote": "NF-20113 Leeds to Hull, 4 pallets 108.71",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20113 Leeds to Hull, 4 pallets 108.71",
+     "value": "NF-20113"
+    }
+   },
+   {
+    "amount": {
+     "quote": "NF-20121 Leeds to Hull, 4 pallets 1,356.17",
+     "value": "1,356.17"
+    },
+    "description": {
+     "quote": "NF-20121 Leeds to Hull, 4 pallets 1,356.17",
+     "value": "Leeds to Hull, 4 pallets"
+    },
+    "shipment": {
+     "quote": "NF-20121 Leeds to Hull, 4 pallets 1,356.17",
+     "value": "NF-20121"
+    }
+   }
+  ],
+  "number": {
+   "quote": "Invoice No: HL-06980",
+   "value": "HL-06980"
+  },
+  "subtotal": {
+   "quote": "Net 10,334.88",
+   "value": "10,334.88"
+  },
+  "tax": {
+   "quote": "VAT 20% 2,066.98",
+   "value": "2,066.98"
+  },
+  "total": {
+   "quote": "Total due GBP 12,401.86",
+   "value": "12,401.86"
+  }
+ }
+}

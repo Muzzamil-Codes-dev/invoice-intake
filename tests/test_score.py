@@ -2,7 +2,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
-from evaluation.score import Judged, Key, kinds, score, true_values
+from evaluation.score import Judged, Key, kinds, score, show, true_values
 from invoice_intake.model import Invoice, Line
 
 VALUES = {"number": "INV-1", "total": "120.00"}
@@ -88,3 +88,14 @@ def test_stored_values_are_compared_as_exact_text() -> None:
 
 def test_the_same_reason_on_two_lines_is_one_kind_of_reason() -> None:
     assert kinds(["price_differs", "bank_changed", "price_differs"]) == STOPPED.codes
+
+
+def test_a_known_miss_may_stop_an_invoice_but_never_load_a_wrong_one() -> None:
+    right = Judged("loaded", (), {"total": "1.00"})
+    stopped = Judged("needs_person", ("bank_unread",), None)
+    wrong = Judged("loaded", (), {"total": "9.00"})
+    labels = {("a.pdf", 1): right}
+    known = frozenset({"a.pdf"})
+    assert show("x", labels, {("a.pdf", 1): stopped}, known) == 0
+    assert show("x", labels, {("a.pdf", 1): stopped}) == 1
+    assert show("x", labels, {("a.pdf", 1): wrong}, known) == 1

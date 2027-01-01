@@ -68,7 +68,8 @@ export function inSentence(field) {
 }
 
 function howToFix({ code, field }) {
-  if (field === "lines") return "It has no lines, so it can only be rejected";
+  if (field === "lines" && code === "missing_field") return "It has no lines, so it can only be rejected";
+  if (field === "lines" || code === "not_read") return "It can only be rejected";
   if (field === "columns") return "Fill in the values from the original";
   if (!field) return "Look at the message at the top";
   return `${code === "missing_field" ? "Fill in" : "Fix"} ${inSentence(field)}`;

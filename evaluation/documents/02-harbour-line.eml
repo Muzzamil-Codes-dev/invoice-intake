@@ -1,0 +1,19 @@
+Subject: Invoice
+From: accounts@harbour-line.example
+To: invoices@northgate.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello, please find our invoice below. Kind regards, Sam, 020 7946 0000
+
+Harbour Line Haulage
+TAX INVOICE    VAT reg. GB 000 0000 00
+Invoice No: HL-06958   Invoice date: 12/04/2026
+Your order: PO-3227   Due date: 12/05/2026
+Shipment   Description   Amount
+NF-20014   Dover to Kent, part load   1,250.71
+Net   1,250.71
+VAT 20%   250.14
+Total due GBP   1,500.85
+Please pay to GB00 TEST 0000 0000 0001

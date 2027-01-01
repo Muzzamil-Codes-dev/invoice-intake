@@ -1,6 +1,6 @@
 # Invoice intake: design
 
-Status: approved 25 December 2026. Steps 1 and 2 are built, see [plan-1-csv.md](plan-1-csv.md). So is step 3, see [plan-2-screens.md](plan-2-screens.md).
+Status: approved 25 December 2026. Steps 1 and 2 are built, see [plan-1-csv.md](plan-1-csv.md). So is step 3, see [plan-2-screens.md](plan-2-screens.md). Step 4 is built, see [plan-3-documents.md](plan-3-documents.md). That plan changed two things here: a model reads every PDF and email, because no layout is common enough yet to write code for it, and a value that is not in the document gets a reason of its own instead of counting as missing.
 
 ## The problem
 

@@ -24,6 +24,24 @@ export const EXAMPLES = [
     title: "A column went missing",
     detail: "The file does not match the layout we know",
   },
+  {
+    file: "01-harbour-line.pdf",
+    carrier: { id: "harbour-line", name: "Harbour Line Haulage" },
+    title: "An invoice as a PDF",
+    detail: "Read with the demo's saved answers, and checked like any other",
+  },
+  {
+    file: "05-harbour-line.eml",
+    carrier: { id: "harbour-line", name: "Harbour Line Haulage" },
+    title: "An email with a catch",
+    detail: "The attached invoice looks as always, but the email names a new bank account",
+  },
+  {
+    file: "07-harbour-line.pdf",
+    carrier: { id: "harbour-line", name: "Harbour Line Haulage" },
+    title: "A PDF that gives orders",
+    detail: "It tells the assistant to approve a price nobody agreed",
+  },
 ];
 
 /** Something `addFiles` can send. The file is only fetched when its turn comes. */

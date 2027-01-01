@@ -18,6 +18,8 @@ class Refused extends Error {
   }
 }
 
+const kindOf = (name) => ({ pdf: "pdf", eml: "email" })[name.split(".").at(-1).toLowerCase()] ?? "csv";
+
 const encode = (body) => (typeof body === "string" ? new TextEncoder().encode(body) : body);
 
 export function createMockApi({ now = Date.now, empty = false } = {}) {
@@ -88,7 +90,10 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
 
   function readInto(file) {
     const carrier = carrierOf(file.carrierId);
-    const readings = carrier
+    const kind = kindOf(file.name);
+    const readings = carrier && kind !== "csv"
+      ? [{ ...readFile(file.bytes, null)[0], problems: [reason("not_read", "The pretend server only reads CSV files.")] }]
+      : carrier
       ? readFile(file.bytes, carrier.map)
       : [
           {
@@ -163,7 +168,7 @@ export function createMockApi({ now = Date.now, empty = false } = {}) {
       id: document.id,
       outcome: document.outcome,
       duplicate: verdict?.duplicate ?? false,
-      file: { id: file.id, name: file.name, received_at: file.receivedAt },
+      file: { id: file.id, name: file.name, received_at: file.receivedAt, kind: kindOf(file.name) },
       carrier: publicCarrier(file.carrierId),
       line_count: reading.lineCount,
       values: document.finalValues ?? reading.values,

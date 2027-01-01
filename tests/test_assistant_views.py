@@ -18,6 +18,7 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from evaluation.scratch_db import open_empty
 from invoice_intake.csv_reader import ColumnMap
@@ -901,19 +902,41 @@ def test_a_suggestion_is_accept_or_reject_with_a_short_reason(ready: Connection)
 
 
 def test_a_database_with_files_in_it_keeps_every_row() -> None:
-    tables = ("carriers", "shipments", "originals", "files", "documents", "invoices", "decisions")
+    tables = ("carriers", "shipments", "originals", "files", "invoices", "documents", "decisions")
+    newer = {"kind", "answers"}  # columns that came after 003
+
+    def rows(conn: Connection) -> dict[str, list[Any]]:
+        return {
+            name: [
+                {column: value for column, value in row.items() if column not in newer}
+                for (row,) in conn.execute(f"SELECT to_jsonb({name}) FROM {name}".encode())
+            ]
+            for name in tables
+        }
+
+    # The app only writes to the newest tables, so make the rows there and take them back.
     with open_empty(TEST_URL, "invoice_intake_test") as conn:
-        migrate(conn, up_to="003_same_file.sql")
+        migrate(conn)
         store = Store(conn)
         store.save_carrier("acme", "Acme", ACME_BANK, LAYOUT)
         store.save_shipment("A1", "acme", Decimal("100.00"), "EUR")
         send(conn, line("A-1", "A1"))
         reject(conn, send(conn, line("A-2", "A1", amount="120.00")), "Not ours")
-        before = [conn.execute(f"SELECT * FROM {name}".encode()).fetchall() for name in tables]
-        assert all(before)
+        before = rows(conn)
+        assert all(before.values())
+    with open_empty(TEST_URL, "invoice_intake_test") as conn:
+        migrate(conn, up_to="003_same_file.sql")
+        for name in tables:
+            for row in before[name]:
+                conn.execute(
+                    f"INSERT INTO {name} OVERRIDING SYSTEM VALUE "
+                    f"SELECT * FROM jsonb_populate_record(NULL::{name}, %s)".encode(),
+                    (Jsonb(row),),
+                )
+        assert rows(conn) == before
         migrate(conn)
-        after = [conn.execute(f"SELECT * FROM {name}".encode()).fetchall() for name in tables]
-        assert after == before
+        assert rows(conn) == before
+        assert conn.execute("SELECT DISTINCT kind FROM files").fetchall() == [("csv",)]
         assert conn.execute("SELECT count(*) FROM assistant.suggestions").fetchall() == [(0,)]
 
 

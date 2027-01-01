@@ -17,6 +17,8 @@ export default function OriginalTable({ file, header, rows, sources = {}, pointe
   const canPoint = Object.keys(sources).length > 0;
   const hasNumbers = rows[0]?.number !== undefined;
   const width = widthOf(header, rows);
+  // A PDF or an email has lines of text instead of columns.
+  const isText = file.kind !== undefined && file.kind !== "csv" && width <= 1;
 
   useEffect(() => {
     const cell = box.current?.querySelector("td[aria-current]");
@@ -31,27 +33,32 @@ export default function OriginalTable({ file, header, rows, sources = {}, pointe
           Download <span className="file-name">{file.name}</span>
         </a>
       </div>
-      {rows.length === 0 && <p className="quiet">We cannot show the rows of this file here, but you can download it.</p>}
+      {isText && rows.length > 0 && (
+        <p className="quiet">These values were picked out of plain text, which can go wrong. Compare them before you load.</p>
+      )}
+      {rows.length === 0 && <p className="quiet">We cannot show this file here, but you can download it.</p>}
       {rows.length > 0 && (
         <>
           {pointedField !== null && markedRow && (
             <p className="quiet doc-whereabouts">
-              {`${fieldLabel(pointedField)} is in row ${markedRow}, column ${header[markedColumn - 1] || markedColumn}`}
+              {isText
+                ? `${fieldLabel(pointedField)} is in line ${markedRow}`
+                : `${fieldLabel(pointedField)} is in row ${markedRow}, column ${header[markedColumn - 1] || markedColumn}`}
             </p>
           )}
           {!(pointedField !== null && markedRow) && canPoint && (
             <p className="quiet doc-whereabouts">Point at a field to see where it came from</p>
           )}
           {/* It scrolls by itself, so the keyboard has to be able to reach it. */}
-          <div className="doc-rows" ref={box} role="region" aria-label="Rows of the original" tabIndex={0}>
+          <div className={isText ? "doc-rows doc-text" : "doc-rows"} ref={box} role="region" aria-label="Rows of the original" tabIndex={0}>
             <table>
               <caption className="visually-hidden">{caption}</caption>
               <thead>
                 <tr>
-                  {hasNumbers && <th scope="col">Row</th>}
+                  {hasNumbers && <th scope="col">{isText ? "Line" : "Row"}</th>}
                   {Array.from({ length: width }, (_, index) => (
                     <th key={index} scope="col">
-                      {header[index] ?? ""}
+                      {isText ? "Text in the file" : (header[index] ?? "")}
                     </th>
                   ))}
                 </tr>

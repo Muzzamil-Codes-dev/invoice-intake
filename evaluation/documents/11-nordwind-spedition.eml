@@ -1,0 +1,19 @@
+Subject: Invoice
+From: accounts@nordwind-spedition.example
+To: invoices@northgate.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Guten Tag, anbei unsere Rechnung. Mit freundlichen Grüßen, Jana
+
+Nordwind Spedition
+RECHNUNG
+Rechnung Nr. 2026/8651   Rechnungsdatum: 27.04.2026
+Ihre Bestellung: PO-3227   Zahlbar bis: 27.05.2026
+Sendung   Leistung   Betrag
+NF-20139   München nach Köln   1.182,98
+Zwischensumme   1.182,98
+MwSt 19%   224,77
+Gesamtbetrag EUR   1.407,75
+Bankverbindung: DE00 TEST 0000 0000 0002

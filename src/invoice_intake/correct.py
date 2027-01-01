@@ -36,7 +36,12 @@ def apply_corrections(reading: Reading, corrections: dict[str, str]) -> Reading:
     # Shifted columns made every value untrustworthy. Once a person is filling them in,
     # each value that is still missing has to be named.
     settled = {*corrections, COLUMNS_SHIFTED}
-    problems = [problem for problem in reading.problems if problem.field not in settled]
+    # A number near the bank details that nobody could place stays, whatever is typed.
+    problems = [
+        problem
+        for problem in reading.problems
+        if problem.field not in settled or problem.code == "bank_unread"
+    ]
     if reading.bank_unread and not corrections.get("bank_account", "").strip():
         message = (
             "The values on a row are in the wrong columns, so we could not read its bank details. "

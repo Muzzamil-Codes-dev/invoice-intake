@@ -14,9 +14,11 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg.types.json import Jsonb
 
+from invoice_intake.answer import Answer, SavedAnswer
 from invoice_intake.checks import Reference, Shipment, shipment_key
 from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.decide import Earlier
+from invoice_intake.document_text import Kind
 from invoice_intake.model import Decision, Invoice, Line, Reading, Reason
 from invoice_intake.values import number_key
 
@@ -63,6 +65,8 @@ class StoredFile:
     column_map: ColumnMap | None  # the one it was read with
     attempt: int
     content: bytes
+    kind: Kind
+    answers: list[SavedAnswer | None]  # one for each part, for a PDF or an email
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,7 @@ class StoredDocument:
     reasons: tuple[Reason, ...]  # the ones it had on arrival
     was_read: Invoice
     waiting: bool
+    file_kind: Kind
 
 
 @dataclass(frozen=True)
@@ -105,7 +110,7 @@ LAYOUT_ID = "md5(concat_ws('|', columns, date_order, decimal_mark, delimiter, en
 DOCUMENTS = """
     SELECT documents.id, file_id, files.name, received_at, documents.attempt, position, outcome,
            files.carrier_id, carriers.name, reasons, was_read,
-           outcome = 'needs_person' AND documents.attempt = files.attempt
+           outcome = 'needs_person' AND documents.attempt = files.attempt, files.kind
     FROM documents JOIN files ON files.id = file_id
          LEFT JOIN carriers ON carriers.id = files.carrier_id
 """
@@ -328,14 +333,25 @@ class Store:
 
     def file(self, file_id: int) -> StoredFile:
         row = self.conn.execute(
-            """SELECT id, name, carrier_id, column_map, attempt, content
+            """SELECT id, name, carrier_id, column_map, attempt, content, kind, answers
                FROM files JOIN originals USING (fingerprint) WHERE id = %s""",
             (file_id,),
         ).fetchone()
         if row is None:
             raise LookupError("There is no such file.")
         column_map = ColumnMap(**row[3]) if row[3] else None
-        return StoredFile(row[0], row[1], row[2], column_map, row[4], row[5])
+        answers = [_answer_from(saved) for saved in row[7]]
+        return StoredFile(row[0], row[1], row[2], column_map, row[4], row[5], row[6], answers)
+
+    def answers_before(self, data: bytes, kind: Kind) -> list[SavedAnswer | None]:
+        """What was answered when the same file came in last, if every question had an answer."""
+        row = self.conn.execute(
+            """SELECT answers FROM files
+               WHERE fingerprint = %s AND kind = %s ORDER BY id DESC LIMIT 1""",
+            (_fingerprint(data), kind),
+        ).fetchone()
+        answers = [_answer_from(saved) for saved in row[0]] if row else []
+        return [] if any(saved and saved.problem for saved in answers) else answers
 
     def invoice_from(self, file_id: int, position: int) -> Invoice | None:
         """The invoice one document became, if it was loaded."""
@@ -367,17 +383,30 @@ class Store:
     # Writing
 
     def save_file(
-        self, data: bytes, name: str, carrier_id: str, column_map: ColumnMap | None
+        self,
+        data: bytes,
+        name: str,
+        carrier_id: str,
+        column_map: ColumnMap | None,
+        kind: Kind = "csv",
+        answers: list[SavedAnswer | None] | None = None,
     ) -> int:
         name = name.encode("utf-8", "replace").decode()  # file names need not be real text
-        fingerprint = hashlib.sha256(data).hexdigest()
+        fingerprint = _fingerprint(data)
         self.conn.execute(
             "INSERT INTO originals VALUES (%s, %s) ON CONFLICT DO NOTHING", (fingerprint, data)
         )
         return self._one_number(
-            """INSERT INTO files (name, carrier_id, fingerprint, column_map)
-               VALUES (%s, %s, %s, %s) RETURNING id""",
-            (name, carrier_id, fingerprint, _map_json(column_map)),
+            """INSERT INTO files (name, carrier_id, fingerprint, column_map, kind, answers)
+               VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
+            (
+                name,
+                carrier_id,
+                fingerprint,
+                _map_json(column_map),
+                kind,
+                Jsonb([_answer_json(saved) for saved in answers or []]),
+            ),
         )
 
     def save_invoice(self, invoice: Invoice, replaces: int | None = None) -> int:
@@ -493,6 +522,24 @@ def is_readable(text: str) -> bool:
     if any(letter in TURNS_TEXT for letter in text):
         return False
     return any(letter.isalnum() and letter not in EMPTY_LETTERS for letter in text)
+
+
+def _fingerprint(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _answer_json(saved: SavedAnswer | None) -> dict[str, Any] | None:
+    if saved is None:
+        return None
+    answer = saved.answer.model_dump() if saved.answer else None
+    return {**vars(saved), "answer": answer}
+
+
+def _answer_from(saved: dict[str, Any] | None) -> SavedAnswer | None:
+    if saved is None:
+        return None
+    answer = Answer.model_validate(saved["answer"]) if saved["answer"] else None
+    return SavedAnswer(**{**saved, "answer": answer})
 
 
 def _map_json(column_map: ColumnMap | None) -> Jsonb | None:

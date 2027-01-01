@@ -1,0 +1,21 @@
+Subject: Invoice
+From: accounts@prairie-haul.example
+To: invoices@northgate.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi there, your bill is in this email. Thanks for your business!
+
+Prairie Haul Trucking
+FREIGHT BILL
+Bill number PH007398
+Bill date 05/31/2026
+PO PO-3269
+Pay by 06/30/2026
+Load   Lane   Charge
+NF-20246   Omaha to Tulsa   1626.32
+Subtotal   1626.32
+Tax   0.00
+TOTAL DUE USD   1626.32
+Remit to account TEST-ACCT-000003

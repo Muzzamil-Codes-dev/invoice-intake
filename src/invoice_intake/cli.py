@@ -14,6 +14,7 @@ from invoice_intake import web
 from invoice_intake.api import create_app
 from invoice_intake.checks import PRICE_TOLERANCE
 from invoice_intake.intake import FileResult, load_file
+from invoice_intake.reader import OpenAIReader, Reader, RecordedReader
 from invoice_intake.reference import save_reference
 from invoice_intake.store import Connection, Store, connect, create_database, migrate
 
@@ -31,10 +32,10 @@ def main(arguments: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
 
     setup = commands.add_parser("setup-demo", help="create the database and the made-up carriers")
-    setup.add_argument(
-        "reference", type=Path, nargs="?", default=Path("evaluation/data/reference.json")
-    )
-    load = commands.add_parser("load", help="load CSV files from one carrier")
+    folders = (Path("evaluation/data"), Path("evaluation/documents"))
+    references = [folder / "reference.json" for folder in folders]
+    setup.add_argument("reference", type=Path, nargs="*", default=references)
+    load = commands.add_parser("load", help="load files from one carrier")
     load.add_argument("--carrier", required=True, help="the carrier's id, such as harbour")
     load.add_argument("files", type=Path, nargs="+", metavar="FILE")
     commands.add_parser("status", help="show what happened to everything so far")
@@ -60,8 +61,9 @@ def main(arguments: list[str] | None = None) -> int:
 def _run(options: argparse.Namespace) -> int:
     url = os.environ.get("INVOICE_INTAKE_DATABASE_URL", DEFAULT_URL)
     if options.command == "setup-demo":
-        if not options.reference.is_file():
-            raise ValueError(f"{options.reference} is not here. Run this from the project folder.")
+        for path in options.reference:
+            if not path.is_file():
+                raise ValueError(f"{path} is not here. Run this from the project folder.")
         create_database(url)
     with connect(url) as conn:
         if options.command == "setup-demo":
@@ -76,17 +78,18 @@ def _run(options: argparse.Namespace) -> int:
     return _serve(url, options.port)
 
 
-def _setup(conn: Connection, reference: Path) -> int:
+def _setup(conn: Connection, references: list[Path]) -> int:
     migrate(conn)
     with conn.transaction():
-        save_reference(Store(conn), reference)
+        for reference in references:
+            save_reference(Store(conn), reference)
     print("Ready.")
     return 0
 
 
 def _load(conn: Connection, carrier_id: str, paths: list[Path]) -> int:
     today = datetime.now(UTC).date()
-    tolerance = _price_tolerance()
+    tolerance, reader = _price_tolerance(), _reader()
     failed = False
     for path in paths:
         try:
@@ -96,7 +99,7 @@ def _load(conn: Connection, carrier_id: str, paths: list[Path]) -> int:
             failed = True
             continue
         try:
-            result = load_file(conn, data, path.name, carrier_id, today, tolerance)
+            result = load_file(conn, data, path.name, carrier_id, today, tolerance, reader)
         except psycopg.Error as error:
             if conn.closed:
                 raise
@@ -120,6 +123,19 @@ def _price_tolerance() -> Decimal:
     return tolerance
 
 
+def _reader() -> Reader:
+    """Who reads PDFs and emails. Nothing leaves this computer unless a model is asked for."""
+    chosen = os.environ.get("INVOICE_INTAKE_READER", "recorded")
+    if chosen == "recorded":
+        return RecordedReader()
+    if chosen != "openai":
+        raise ValueError("INVOICE_INTAKE_READER must be recorded or openai.")
+    key, model = os.environ.get("OPENAI_API_KEY"), os.environ.get("INVOICE_INTAKE_MODEL")
+    if not key or not model:
+        raise ValueError("To use OpenAI, set OPENAI_API_KEY and INVOICE_INTAKE_MODEL.")
+    return OpenAIReader(key, model, os.environ.get("OPENAI_BASE_URL"))
+
+
 def _printable(text: str) -> str:
     """Text from a file could hold codes that control the terminal."""
     return "".join(letter if letter.isprintable() else "?" for letter in text)
@@ -140,7 +156,7 @@ def _serve(url: str, port: int) -> int:
         raise ValueError(
             "The page is not built yet. In the frontend folder, run npm ci and then npm run build."
         )
-    app = create_app(url, _price_tolerance())
+    app = create_app(url, _price_tolerance(), _reader())
     web.add_page(app, web.BUILT_PAGE)
     print(f"Open http://127.0.0.1:{port} (press Ctrl+C to stop)")
     # This computer only, because there is no sign-in. No access log: it would name files.

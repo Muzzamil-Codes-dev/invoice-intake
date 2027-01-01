@@ -31,7 +31,8 @@ def decide(reading: Reading, reasons: list[Reason], earlier: Earlier | None) -> 
         return Decision("rejected", tuple(found), None)
 
     if earlier:
-        if not reading.problems and _same_content(reading.invoice, earlier.invoice):
+        is_same = not reading.problems and _same_content(reading.invoice, earlier.invoice)
+        if is_same and not _names_a_new_bank(reading, found, earlier.invoice):
             # Reasons such as "already billed" only echo the first copy, so they are left out.
             return Decision("duplicate", (), earlier.invoice_id)
         message = (
@@ -43,10 +44,20 @@ def decide(reading: Reading, reasons: list[Reason], earlier: Earlier | None) -> 
     return Decision("needs_person" if found else "loaded", tuple(found), None)
 
 
+def _names_a_new_bank(reading: Reading, found: list[Reason], earlier: Invoice) -> bool:
+    """The same invoice can be sent again with an email about a new account around it."""
+    others = {bank_key(account) for account in reading.sent_banks} - {
+        bank_key(earlier.bank_account)
+    }
+    return bool(others) and any(item.code == "bank_changed" for item in found)
+
+
 def _all_reasons(reading: Reading, reasons: list[Reason]) -> list[Reason]:
-    """A value that could not be read is not also reported as missing."""
+    """A value that could not be read is not also reported as missing, and a new account that we
+    did find not also as one that we could not read."""
     unread = {problem.field for problem in reading.problems}
-    return list(reading.problems) + [
+    is_new = bool(reading.sent_banks) and any(item.code == "bank_changed" for item in reasons)
+    return [item for item in reading.problems if not (is_new and item.code == "bank_unread")] + [
         item
         for item in reasons
         if item.code != "missing_field" or not unread & {item.field, COLUMNS_SHIFTED}

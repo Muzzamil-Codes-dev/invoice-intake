@@ -25,6 +25,31 @@ CURRENCIES_FOR_SYMBOL = {
 }
 
 
+KNOWN_CURRENCIES = (
+    *("EUR", "GBP", "USD", "CHF", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN", "PLN", "CZK", "HUF"),
+    *("SEK", "NOK", "DKK", "RON", "BGN", "TRY", "JPY", "CNY", "INR", "AED", "ZAR"),
+)
+
+DASHES = r"\-\u2010-\u2015\u2212"  # for inside the brackets of a pattern
+
+
+def without_hidden_letters(text: str) -> str:
+    """Without letters that nobody sees. They can hide a number, and Postgres refuses some."""
+    return "".join(
+        letter for letter in text if letter in "\n\t\r" or unicodedata.category(letter)[0] != "C"
+    )
+
+
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_GERMAN = {"mär": "mar", "mai": "may", "okt": "oct", "dez": "dec"}
+MONTH = (
+    r"(jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch)?|märz|apr(?:il)?|may|mai|june?|juni|july?|juli"
+    r"|aug(?:ust)?|sept?(?:ember)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)\.?"
+)
+_DAY_MONTH_YEAR = re.compile(rf"([0-9]{{1,2}})(?:st|nd|rd|th|\.)? {MONTH},? ([0-9]{{4}})", re.I)
+_MONTH_DAY_YEAR = re.compile(rf"{MONTH} ([0-9]{{1,2}})(?:st|nd|rd|th)?,? ([0-9]{{4}})", re.I)
+
+
 class BadValue(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -108,6 +133,19 @@ def parse_date(text: str, order: DateOrder) -> date:
     if result is None:
         raise refused
     return result
+
+
+def parse_written_date(text: str, order: DateOrder) -> date:
+    """Also "3 April 2026" and "April 3, 2026", which can only mean one day."""
+    if found := _DAY_MONTH_YEAR.fullmatch(text):
+        day, month, year = found[1], found[2], found[3]
+    elif found := _MONTH_DAY_YEAR.fullmatch(text):
+        day, month, year = found[2], found[1], found[3]
+    else:
+        return parse_date(text, order)
+    short = month[:3].lower()
+    number = _MONTHS.index(_GERMAN.get(short, short)) + 1
+    return parse_date(f"{year}-{number:02d}-{int(day):02d}", "ymd")
 
 
 def _real_date(year: int, month: int, day: int) -> date | None:

@@ -62,13 +62,13 @@ export default function DropZone({ onFiles }) {
   return (
     <div className="drop-zone" data-over={isOver || undefined}>
       <Tray papers={3} />
-      <p className="drop-words">{isOver ? "Let go to send them" : "Drop CSV files here"}</p>
+      <p className="drop-words">{isOver ? "Let go to send them" : "Drop invoices here"}</p>
       <input
         id="files"
         className="visually-hidden"
         type="file"
         multiple
-        accept=".csv,.tsv,.txt,text/csv"
+        accept=".csv,.tsv,.txt,.pdf,.eml,text/csv,application/pdf,message/rfc822"
         onChange={choose}
         aria-describedby="files-help"
       />
@@ -76,7 +76,7 @@ export default function DropZone({ onFiles }) {
         Choose files
       </label>
       <p id="files-help" className="quiet">
-        As many as you like, up to 5 MB each
+        CSV files, PDFs and saved emails (.eml), up to 5 MB each
       </p>
       {hadFolder && (
         <p className="field-problem" role="alert">

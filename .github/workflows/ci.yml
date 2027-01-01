@@ -38,6 +38,8 @@ jobs:
       - run: uv run --locked pytest
       # Fails if any labelled document ends differently from its label.
       - run: uv run --locked python -m evaluation.score
+      # Fails if an answer that is wrong on purpose gets a wrong invoice loaded.
+      - run: uv run --locked python -m evaluation.wrong_answers
 
   page:
     runs-on: ubuntu-latest

@@ -59,6 +59,28 @@ describe("the original", () => {
     expect(marked().textContent).toBe("798.60");
   });
 
+  it("shows a PDF as lines of text, and says which line a field is in", async () => {
+    const { server, id, user } = await openDocument("HL-2003");
+    const document = server.ask("GET", `/documents/${id}`);
+    const rows = ["Invoice HL-2003", "Total GBP      798.60"].map((line, index) => ({ number: index + 1, cells: [line] }));
+    const pdf = { ...document, file: { ...document.file, kind: "pdf" }, header: [], rows, sources: { total: [2, 1] } };
+    server.answer = ({ method, url }) =>
+      method === "GET" && url === `/api/documents/${id}` ? new Response(JSON.stringify(pdf)) : undefined;
+    await user.click(screen.getByRole("link", { name: /Needs a person/ }));
+    await user.click((await screen.findAllByRole("link", { name: /HL-2003/ }))[0]);
+
+    act(() => screen.getByLabelText("Total").focus());
+    expect(screen.getByText("Total is in line 2")).toBeTruthy();
+    expect(marked().textContent).toBe("Total GBP      798.60");
+    expect(screen.getByText(/picked out of plain text/)).toBeTruthy();
+  });
+
+  it("says that a document nobody could read can only be rejected", async () => {
+    await openFile(new File(["%PDF-"], "scan.pdf"));
+    expect(screen.getAllByText(/only reads CSV files/).length).toBe(1);
+    expect(screen.getAllByText(/It can only be rejected/).length).toBe(1);
+  });
+
   it("scrolls the box, never the page", async () => {
     const intoView = vi.fn();
     Element.prototype.scrollIntoView = intoView;

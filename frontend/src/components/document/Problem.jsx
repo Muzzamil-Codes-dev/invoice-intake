@@ -2,6 +2,8 @@ import { reasonKey, tickId } from "../../lib/documentReview.js";
 import { acceptLabel, reasonHelp } from "../../words.js";
 import Icon from "../Icon.jsx";
 
+const LINES_HELP = "Lines cannot be added here. Reject this one and ask the carrier for a new one.";
+
 /** One reason in plain words. If a person may accept it, there is a tick box to do so. */
 export default function Problem({ reason, ticks, onTick }) {
   const messageId = `about-${tickId(reason)}`;
@@ -11,7 +13,7 @@ export default function Problem({ reason, ticks, onTick }) {
       <div>
         <div id={messageId}>
           <p>{reason.message}</p>
-          <p className="quiet">{reasonHelp(reason.code)}</p>
+          <p className="quiet">{reason.field === "lines" ? LINES_HELP : reasonHelp(reason.code)}</p>
         </div>
         {reason.may_accept && (
           <label className="doc-tick">

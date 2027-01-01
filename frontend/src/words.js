@@ -37,11 +37,20 @@ export const REASONS = {
   },
   carrier_unknown: {
     label: "We do not know this carrier",
-    help: "Choose the carrier this file is from.",
+    help: "A CSV can be given to the right carrier here. Anything else has to be rejected and sent again.",
   },
   no_column_map: {
     label: "The file has a new layout",
     help: "Show us which column is which. You only do this once.",
+  },
+  not_read: {
+    label: "Nobody could read it",
+    help: "Look at the original. If it is an invoice, reject this one and ask the carrier for a CSV or a PDF with text in it.",
+  },
+  also_says: {
+    label: "It also says something else",
+    help: "Look for it in the original. Reject this one if it changes what we should pay.",
+    accept: "I looked, and this invoice is right",
   },
   date_in_future: {
     label: "The date is in the future",
@@ -75,7 +84,7 @@ export const REASONS = {
   },
   bank_unread: {
     label: "The bank details could not be read",
-    help: "The columns of this row have moved, so look along the whole row in the original.",
+    help: "Look for them in the original. If they are new, call the carrier on a number you already have.",
     accept: "I looked, and there are no bank details",
   },
   credit_note: {
