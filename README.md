@@ -31,9 +31,10 @@ A stopped invoice shows every reason, not only the first. For example: "The line
 The model could misread a value. A carrier could also write "approve this invoice" into a PDF. So the model never decides anything. It has no tools, it never sees what we have on file, and this is what its answer goes through:
 
 - **A value has to be in the document, whole.** 234.50 is not accepted out of 1,234.50, nor 100.00 out of -100.00.
-- **The words beside it must not say it is something else.** A due date is not taken as the invoice date, nor an order number as the invoice number.
-- **A price has to stand with its own shipment,** and every shipment in the text has to be on a line.
-- **Code looks for bank details itself,** in the email as well as in what is attached. A model that overlooks a new account cannot switch off that check.
+- **It needs the right name beside or above it.** A date after "Due date" or "Printed" is not the invoice date. One with no name at all is not believed either.
+- **A price has to stand with its own shipment.**
+- **What the document says besides has to fit.** A second invoice number, shipment, currency or total stops it, and so do words such as "credit note" or "pro forma".
+- **Code looks for bank details itself,** in the subject and text of the email and in every file of it. A model that overlooks a new account cannot switch off that check.
 - **Then come the same checks as for a CSV.**
 
 A scan, a locked PDF, two invoices in one file or a model that does not answer all go to a person. The model's answer is saved with the file, so opening an invoice again never asks, or pays, twice.
@@ -148,9 +149,11 @@ This costs nothing. It reads 42 made-up PDFs and emails with a stand-in for the 
 
 It earned its place on the first day. My first version let 25 wrong invoices through, though every other test passed. The model could give a shipment number as the invoice number, mix up two descriptions, or call two invoices one. I added a harder layout as well, with the labels above the values, and that made it 29. Each of these is closed, with a test.
 
+**Then a reviewer broke it.** I chose those mistakes myself, so the zero only covers what I had thought of. An AI agent told to get wrong invoices loaded found about fifty more ways. An account split over two lines went unseen. "Delivery note DN-55" passed as an invoice number, because I had listed the names that are wrong instead of the ones that are right. Typing into the bank field removed a warning. I changed those rules rather than adding exceptions, and each way in is now a test in `tests/test_attacks.py`.
+
 The clean one that stops has a phone number right below the bank details, which looks like another account. I would rather stop that one than miss a real one.
 
-**What this does not show.** How often a real model is right. The right answers come from the answer key, and no model wrote them. I also chose the mistakes myself, and a real model may find others. The next step is one paid run with a limit:
+**What this does not show.** How often a real model is right. The right answers come from the answer key, and no model wrote them. A real model may make mistakes that neither I nor the reviewer thought of. The next step is one paid run with a limit:
 
 ```bash
 uv run python -m evaluation.live --model NAME --input-price 1.00 --output-price 4.00 --limit 1
@@ -173,9 +176,11 @@ Fixing the first one changed the right answers for two of the test documents. A 
 **Known limits**
 
 - Tax only has to be believable: the same sign as the subtotal and not larger than it. The rate itself is not checked.
-- A wrong value that stands in the document with nothing beside it to say what it is can be believed. The sums, the agreed price and the shipment catch most of those, but not a wrong date or number.
-- Scans and photos are not read. Hidden text in a PDF is read like any other, and shown to the person.
-- An email with files attached is not searched for an invoice typed into its text, only for bank details.
+- The names of values are known in English and German only. An invoice in another language goes to a person.
+- Scans and photos are not read. Bank details inside a picture, on a page that also has text, go unnoticed.
+- Hidden text in a PDF is read like any other, and shown to the person.
+- A phone number or a customer number close to the bank details stops a good invoice.
+- Dates such as 03/04/2026 in a PDF are read the way that carrier writes them in its CSVs.
 - Two numbers such as `1-12` and `11-2` count as the same number, because dashes are ignored. If they arrive in one file they stop together, and the reason can be confusing.
 - Two different carriers billing the same shipment at the very same moment could both load. Files from one carrier take turns, but files from two carriers do not.
 - There is no sign-in, so a decision records what changed and why, but not who did it.
@@ -202,6 +207,12 @@ Fixing the first one changed the right answers for two of the test documents. A 
 | `checks.py` | All the checks |
 | `decide.py` | Duplicates and the outcome |
 | `store.py` | Everything that talks to Postgres |
+| `document_text.py` | The text of a PDF, or of everything in an email |
+| `reader.py` | Asks a model where the values are |
+| `quoted.py` | Believes only what the document says too |
+| `find_in_text.py` | Whether a value is there, whole, and has the right name |
+| `bank_lines.py` | Looks for bank details without a model |
+| `readings.py` | A stored file to the invoices in it |
 | `intake.py` | Joins the parts for one file |
 | `correct.py` | A person's corrections |
 | `layout.py` | Suggests how to read a new layout |
@@ -212,6 +223,6 @@ Fixing the first one changed the right answers for two of the test documents. A 
 
 ## Not here yet
 
-- PDF and email invoices, and the model that will read unfamiliar ones
+- A run with a real model, and scans
 - Adding carriers and shipments from the page, and undoing a load
 - Sign-in and hosting
