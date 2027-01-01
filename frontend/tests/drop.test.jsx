@@ -12,9 +12,9 @@ const uploads = ({ calls }) => calls.filter(({ method, url }) => method === "POS
 const announced = () => document.getElementById("announcer").textContent;
 
 function dropFiles(files) {
-  const event = createEvent.drop(screen.getByText("Drop CSV files here"));
+  const event = createEvent.drop(screen.getByText("Drop invoices here"));
   Object.defineProperty(event, "dataTransfer", { value: { files, types: ["Files"], items: [] } });
-  fireEvent(screen.getByText("Drop CSV files here"), event);
+  fireEvent(screen.getByText("Drop invoices here"), event);
   return event;
 }
 
@@ -173,14 +173,16 @@ describe("results", () => {
     expect(tray("Loaded").getByText("HL-01429")).toBeTruthy();
     expect(tray("Needs a person").getByText(/bank details are not the ones/)).toBeTruthy();
     expect(tray("Loaded").getByRole("heading").textContent).toBe("Loaded3");
-    expect(tray("Needs a person").getByRole("heading").textContent).toBe("Needs a person3");
+    expect(tray("Needs a person").getByRole("heading").textContent).toBe("Needs a person6");
   });
 
   it("says which carrier each example is from as the labels do", async () => {
     const { readFileSync } = await import("node:fs");
-    const labels = JSON.parse(readFileSync("../evaluation/data/labels.json", "utf8"));
     for (const { file, carrier } of EXAMPLES) {
+      const folder = `../evaluation/${file.endsWith(".csv") ? "data" : "documents"}`;
+      const labels = JSON.parse(readFileSync(`${folder}/labels.json`, "utf8"));
       expect(labels.files.find((label) => label.file === file).carrier_id).toBe(carrier.id);
+      expect(readFileSync(`public/examples/${file}`).equals(readFileSync(`${folder}/${file}`))).toBe(true);
     }
   });
 

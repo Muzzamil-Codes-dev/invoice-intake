@@ -26,6 +26,7 @@ Kind = Literal["csv", "pdf", "email"]
 MOST_PAGES = 20
 MOST_ATTACHMENTS = 10
 LONGEST_TEXT = 30_000  # letters, so that one document cannot cost much to read
+WIDE_GAP = "   "
 CSV_ENDINGS = (".csv", ".tsv", ".txt")
 
 
@@ -69,12 +70,31 @@ def _pdf(data: bytes) -> Part:
         if len(pdf.pages) > MOST_PAGES:
             return Part("text", problem=f"The PDF has more than {MOST_PAGES} pages.")
         # "layout" keeps the columns of a table apart, as they are on the paper.
-        text = "\n".join(page.extract_text(extraction_mode="layout") for page in pdf.pages)
+        pages = [page.extract_text(extraction_mode="layout") for page in pdf.pages]
+        text = "\n".join(_narrower(page) for page in pages)
     except Exception as error:  # a damaged PDF can fail in any way at all
         raise Unreadable("unreadable_file", "The PDF is damaged.") from error
     if not text.strip():
         return Part("text", problem="The PDF has no text in it, so it is probably a scan.")
     return _text(text)
+
+
+def _narrower(page: str) -> str:
+    """Close the wide gaps between columns, by the same amount on every line of the page.
+
+    What stood in one column still does, and a person sees the amounts without scrolling.
+    """
+    lines = page.splitlines()
+    in_columns = [line for line in lines if WIDE_GAP in line.rstrip()]
+    kept, gap = [], 0
+    for place in range(max(map(len, in_columns), default=0)):
+        gap = gap + 1 if all(line[place : place + 1] in ("", " ") for line in in_columns) else 0
+        if gap <= len(WIDE_GAP):
+            kept.append(place)
+    return "\n".join(
+        "".join(line[place : place + 1] for place in kept) if WIDE_GAP in line.rstrip() else line
+        for line in lines
+    )
 
 
 def _text(text: str) -> Part:

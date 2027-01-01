@@ -280,6 +280,7 @@ def _detail(detail: Detail) -> Json:
             "id": document.file_id,
             "name": document.file_name,
             "received_at": _utc(document.received_at),
+            "kind": document.file_kind,
         },
         "carrier": _carrier(document),
         "line_count": detail.line_count,

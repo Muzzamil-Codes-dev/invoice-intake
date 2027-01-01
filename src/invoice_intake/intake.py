@@ -7,12 +7,12 @@ from decimal import Decimal
 from psycopg.pq import TransactionStatus
 
 from invoice_intake.bank_lines import accounts_in, has_other_account
-from invoice_intake.checks import PRICE_TOLERANCE, check
+from invoice_intake.checks import PRICE_TOLERANCE, bank_key, check
 from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
 from invoice_intake.decide import decide
 from invoice_intake.document_text import Kind, Part, kind_of, split
 from invoice_intake.layout import fits_another_delimiter
-from invoice_intake.model import Decision, Reading, nothing_read, reason
+from invoice_intake.model import Decision, Reading, SourceRow, nothing_read, reason
 from invoice_intake.quoted import read_answer
 from invoice_intake.reader import NoAnswer, Reader, SavedAnswer
 from invoice_intake.store import Connection, Store, StoredFile
@@ -151,7 +151,10 @@ def _read_text(
 
 
 def _with_covering_text(reading: Reading, covering: tuple[str, ...]) -> Reading:
-    """An email can name a new account while the invoice attached to it looks as always."""
+    """An email can name a new account while the invoice attached to it looks as always.
+
+    So a person gets to see the email below the invoice, and is pointed at the account in it.
+    """
     if not reading.invoice.lines or not covering:
         return reading
     accounts = accounts_in(covering)
@@ -160,7 +163,23 @@ def _with_covering_text(reading: Reading, covering: tuple[str, ...]) -> Reading:
     if has_other_account(covering, (*sent_banks, reading.invoice.number)):
         message = "The email has a number near its bank details that we could not place."
         problems += (reason("bank_unread", message, "bank_account"),)
-    return replace(reading, sent_banks=sent_banks, problems=problems)
+
+    last = max((row.number for row in reading.rows), default=0)
+    texts = ("The email says:", *covering)
+    below = tuple(SourceRow(n, (text,)) for n, text in enumerate(texts, start=last + 1))
+    sources = reading.sources
+    known = {bank_key(account) for account in reading.sent_banks}
+    new = [account for account in accounts if bank_key(account) not in known]
+    if new:
+        row = next(row for row in below if new[0] in row.cells[0])
+        sources = {**sources, "bank_account": (row.number, 1)}
+    return replace(
+        reading,
+        sent_banks=sent_banks,
+        problems=problems,
+        rows=reading.rows + below,
+        sources=sources,
+    )
 
 
 def judge(

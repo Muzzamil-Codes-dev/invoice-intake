@@ -32,9 +32,9 @@ def main(arguments: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
 
     setup = commands.add_parser("setup-demo", help="create the database and the made-up carriers")
-    setup.add_argument(
-        "reference", type=Path, nargs="?", default=Path("evaluation/data/reference.json")
-    )
+    folders = (Path("evaluation/data"), Path("evaluation/documents"))
+    references = [folder / "reference.json" for folder in folders]
+    setup.add_argument("reference", type=Path, nargs="*", default=references)
     load = commands.add_parser("load", help="load files from one carrier")
     load.add_argument("--carrier", required=True, help="the carrier's id, such as harbour")
     load.add_argument("files", type=Path, nargs="+", metavar="FILE")
@@ -61,8 +61,9 @@ def main(arguments: list[str] | None = None) -> int:
 def _run(options: argparse.Namespace) -> int:
     url = os.environ.get("INVOICE_INTAKE_DATABASE_URL", DEFAULT_URL)
     if options.command == "setup-demo":
-        if not options.reference.is_file():
-            raise ValueError(f"{options.reference} is not here. Run this from the project folder.")
+        for path in options.reference:
+            if not path.is_file():
+                raise ValueError(f"{path} is not here. Run this from the project folder.")
         create_database(url)
     with connect(url) as conn:
         if options.command == "setup-demo":
@@ -77,10 +78,11 @@ def _run(options: argparse.Namespace) -> int:
     return _serve(url, options.port)
 
 
-def _setup(conn: Connection, reference: Path) -> int:
+def _setup(conn: Connection, references: list[Path]) -> int:
     migrate(conn)
     with conn.transaction():
-        save_reference(Store(conn), reference)
+        for reference in references:
+            save_reference(Store(conn), reference)
     print("Ready.")
     return 0
 

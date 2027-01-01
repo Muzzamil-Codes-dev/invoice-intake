@@ -134,6 +134,16 @@ def test_new_bank_details_in_the_email_stop_a_clean_pdf(known: Connection) -> No
     assert codes(decision) == ["bank_changed"]
 
 
+def test_a_person_sees_the_line_of_the_email_with_the_new_bank(known: Connection) -> None:
+    lines = f"Hello\nPlease note our new bank: {NEW_ACCOUNT}"
+    data = email(lines, a__pdf=pdf(page("INV-1", "A1", f"Pay to {ACCOUNT}")))
+    detail = review.look(known, only_id(known, send(known, data, "a.eml", Pretend())), TODAY)
+    row_number, _ = detail.sources["bank_account"]
+    [row] = [row for row in detail.rows if row.number == row_number]
+    assert row.cells == (f"Please note our new bank: {NEW_ACCOUNT}",)
+    assert detail.values["bank_account"] == ACCOUNT
+
+
 def test_new_bank_details_in_an_unknown_form_stop_it_too(known: Connection) -> None:
     data = email("Our new account is 12345678", a__pdf=pdf(page()))
     [decision] = send(known, data, "a.eml", Pretend()).documents

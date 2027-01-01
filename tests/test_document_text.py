@@ -64,6 +64,22 @@ def test_every_page_of_a_pdf_in_order() -> None:
     assert [line.strip() for line in part.lines] == ["Invoice HL-1", "Total 5.00", "Page two"]
 
 
+def test_wide_gaps_close_and_columns_stay_columns() -> None:
+    data = io.BytesIO()
+    paper = canvas.Canvas(data)
+    rows = [("Order date", "Invoice date"), ("01/05/2026", "12/05/2026"), ("", "Net 5.00")]
+    for number, (left, right) in enumerate(rows):
+        paper.drawString(50, 800 - 20 * number, left)
+        paper.drawString(450, 800 - 20 * number, right)
+    paper.drawString(50, 700, "A long sentence that runs on below the table, with no columns in it")
+    paper.save()
+    [part] = split(data.getvalue(), "pdf").parts
+    first, second, third, sentence = part.lines
+    assert first.index("Invoice") == second.index("12/05") == third.index("Net")
+    assert len(first) < 30
+    assert sentence.startswith("A long sentence")
+
+
 def test_a_scan_has_no_text_and_says_so() -> None:
     [part] = split(pdf([]), "pdf").parts
     assert part.problem is not None and "scan" in part.problem

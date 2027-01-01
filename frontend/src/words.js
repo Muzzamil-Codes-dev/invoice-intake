@@ -43,6 +43,10 @@ export const REASONS = {
     label: "The file has a new layout",
     help: "Show us which column is which. You only do this once.",
   },
+  not_read: {
+    label: "Nobody could read it",
+    help: "Look at the original. If it is an invoice, reject this one and ask the carrier for a CSV or a PDF with text in it.",
+  },
   date_in_future: {
     label: "The date is in the future",
     help: "Correct the date, or accept it if it is right.",
@@ -75,7 +79,7 @@ export const REASONS = {
   },
   bank_unread: {
     label: "The bank details could not be read",
-    help: "The columns of this row have moved, so look along the whole row in the original.",
+    help: "Look for them in the original. If they are new, call the carrier on a number you already have.",
     accept: "I looked, and there are no bank details",
   },
   credit_note: {
