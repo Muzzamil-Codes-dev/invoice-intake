@@ -26,7 +26,7 @@ def pdf(*pages: list[str]) -> bytes:
 def email(body: str | None = None, html: str | None = None, **files: bytes) -> bytes:
     """Files are named by keyword, with __ for the dot."""
     message = EmailMessage()
-    message["Subject"] = "Invoice HL-1"
+    message["Subject"] = "Hello"
     if body is not None:
         message.set_content(body)
     if html is not None:
@@ -116,7 +116,7 @@ def test_an_email_without_files_is_its_text() -> None:
     document = split(email("Invoice HL-1\nTotal 5.00\n"), "email")
     [part] = document.parts
     assert part.lines == ("Invoice HL-1", "Total 5.00")
-    assert document.covering == ()
+    assert document.covering == ("Hello",)
 
 
 def test_an_email_in_html_only() -> None:
@@ -144,7 +144,7 @@ def test_each_attached_file_is_a_part_and_the_text_is_kept_for_its_bank_details(
     data = email("Our bank details changed.", None, a__pdf=pdf(["One"]), b__csv=b"No,Date\n")
     document = split(data, "email")
     assert [part.kind for part in document.parts] == ["text", "csv"]
-    assert document.covering == ("Our bank details changed.",)
+    assert document.covering == ("Hello", "Our bank details changed.")
 
 
 def test_a_file_we_cannot_read_is_never_left_out() -> None:
@@ -189,7 +189,7 @@ def test_a_forwarded_email_is_opened_too() -> None:
     outer.add_attachment(inner)
     document = split(outer.as_bytes(), "email")
     assert [part.lines for part in document.parts] == [("One",)]
-    assert document.covering == ("See below", "Please pay to a new bank")
+    assert document.covering == ("Invoice", "See below", "Please pay to a new bank")
 
 
 def test_too_many_attachments_go_to_a_person() -> None:

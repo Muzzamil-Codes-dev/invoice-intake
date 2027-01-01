@@ -25,6 +25,21 @@ CURRENCIES_FOR_SYMBOL = {
 }
 
 
+KNOWN_CURRENCIES = (
+    *("EUR", "GBP", "USD", "CHF", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN", "PLN", "CZK", "HUF"),
+    *("SEK", "NOK", "DKK", "RON", "BGN", "TRY", "JPY", "CNY", "INR", "AED", "ZAR"),
+)
+
+DASHES = r"\-\u2010-\u2015\u2212"  # for inside the brackets of a pattern
+
+
+def without_hidden_letters(text: str) -> str:
+    """Without letters that nobody sees. They can hide a number, and Postgres refuses some."""
+    return "".join(
+        letter for letter in text if letter in "\n\t\r" or unicodedata.category(letter)[0] != "C"
+    )
+
+
 class BadValue(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)

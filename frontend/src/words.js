@@ -47,6 +47,11 @@ export const REASONS = {
     label: "Nobody could read it",
     help: "Look at the original. If it is an invoice, reject this one and ask the carrier for a CSV or a PDF with text in it.",
   },
+  also_says: {
+    label: "It also says something else",
+    help: "Look for it in the original. Reject this one if it changes what we should pay.",
+    accept: "I looked, and this invoice is right",
+  },
   date_in_future: {
     label: "The date is in the future",
     help: "Correct the date, or accept it if it is right.",

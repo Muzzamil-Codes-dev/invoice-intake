@@ -5,15 +5,27 @@ the value itself. A value that is not there, or only part of something longer, i
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from itertools import islice
 
 from invoice_intake.answer import Answer, Quoted
-from invoice_intake.bank_lines import accounts_in, unplaced_number
+from invoice_intake.bank_lines import find_accounts, unplaced_number
 from invoice_intake.checks import bank_key
 from invoice_intake.csv_reader import LABELS, parse_currency
-from invoice_intake.find_in_text import as_written, holds, is_named, is_whole, line_at
+from invoice_intake.find_in_text import (
+    as_written,
+    currencies_in,
+    holds,
+    is_half_a_number,
+    is_named,
+    is_whole,
+    line_at,
+    named,
+    without_invoice_number,
+)
 from invoice_intake.model import (
     Invoice,
     Line,
@@ -39,11 +51,20 @@ from invoice_intake.values import (
 )
 
 MOST_LINES = 200
+MOST_PLACES = 200  # where one value is looked for, so that no document keeps us busy for long
+
+_CREDIT_NOTE = re.compile(r"\bcredit (?:note|memo)\b|\bgutschrift\b", re.IGNORECASE)
+_NO_INVOICE = re.compile(
+    r"\bpro[ -]?forma\b|\bnot an? (?:\w+ )?invoice\b|\bkeine rechnung\b|\bstatement of account\b"
+    r"|\baccount statement\b|\breminder\b|\bmahnung\b|\bquotation\b|\bangebot\b",
+    re.IGNORECASE,
+)
 
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_GERMAN = {"mär": "mar", "mai": "may", "okt": "oct", "dez": "dec"}
 _MONTH = (
-    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
-    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
+    r"(jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch)?|märz|apr(?:il)?|may|mai|june?|juni|july?|juli"
+    r"|aug(?:ust)?|sept?(?:ember)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)\.?"
 )
 _DAY_MONTH_YEAR = re.compile(rf"([0-9]{{1,2}})(?:st|nd|rd|th|\.)? {_MONTH},? ([0-9]{{4}})", re.I)
 _MONTH_DAY_YEAR = re.compile(rf"{_MONTH} ([0-9]{{1,2}})(?:st|nd|rd|th)?,? ([0-9]{{4}})", re.I)
@@ -61,8 +82,17 @@ def read_answer(
         # to compare, and nothing would stop it.
         found = "no invoice" if answer.invoice_count < 1 or not answer.lines else "more than one"
         message = f"We found {found} in this document. We need exactly one in each."
-        return nothing_read(carrier_id, reason("not_read", message))
+        return not_read(carrier_id, message, lines)
     return _AnswerReading(answer, lines, carrier_id, date_order).reading()
+
+
+def not_read(carrier_id: str, message: str, lines: Sequence[str] = ()) -> Reading:
+    """The person who gets it still sees what it says."""
+    return replace(nothing_read(carrier_id, reason("not_read", message)), rows=_rows(lines))
+
+
+def _rows(lines: Sequence[str]) -> tuple[SourceRow, ...]:
+    return tuple(SourceRow(n, (line,)) for n, line in enumerate(lines, start=1))
 
 
 class _AnswerReading:
@@ -113,9 +143,9 @@ class _AnswerReading:
                 )
             )
 
-        self._look_for_other_shipments()
         number = self._value("number", LABELS["number"], answer.number, self._number)
         bank_account, sent_banks = self._bank(number)
+        total = amount("total", LABELS["total"], answer.total)
         invoice = Invoice(
             carrier_id=self.carrier_id,
             number=number if number_key(number or "") else None,
@@ -124,13 +154,14 @@ class _AnswerReading:
             lines=tuple(invoice_lines),
             subtotal=amount("subtotal", LABELS["subtotal"], answer.subtotal),
             tax=amount("tax", LABELS["tax"], answer.tax),
-            total=amount("total", LABELS["total"], answer.total),
+            total=total,
             bank_account=bank_account,
         )
+        self._look_for_more(invoice, mark)
         return Reading(
             invoice=invoice,
             problems=tuple(self.problems),
-            rows=tuple(SourceRow(n, (line,)) for n, line in enumerate(self.lines, start=1)),
+            rows=_rows(self.lines),
             sources=self.sources,
             sent_banks=sent_banks,
         )
@@ -165,14 +196,17 @@ class _AnswerReading:
         self, field: str, value: str, quote: str, shipment: str | None, is_amount: bool
     ) -> int:
         """Where the value starts in the document, inside the words the model quoted."""
-        quotes = [match.span() for match in as_written(quote).finditer(self.text)]
-        for match in as_written(value).finditer(self.text):
+        quotes = [
+            match.span() for match in islice(as_written(quote).finditer(self.text), MOST_PLACES)
+        ]
+        for match in islice(as_written(value).finditer(self.text), MOST_PLACES):
             start, end = match.span()
             in_quote = any(first <= start and end <= last for first, last in quotes)
             if (
                 in_quote
                 and is_whole(self.text, start, end, is_amount)
                 and is_named(self.text, field, start)
+                and not (field == "number" and is_half_a_number(self.text, end))
                 and self._is_with_its_shipment(start, shipment)
             ):
                 return start
@@ -185,20 +219,47 @@ class _AnswerReading:
         beside = {item for item in self.shipments if holds(line_at(self.text, start), item)}
         return not beside or shipment in beside
 
-    def _look_for_other_shipments(self) -> None:
-        """A number that looks like our shipments, but is on none of the lines, means that the
-        model left a line out, or that this is more than one invoice."""
-        shapes = {
-            re.sub(r"[0-9]+", lambda digits: f"[0-9]{{{len(digits[0])}}}", re.escape(item))
-            for item in self.shipments
-            if re.search(r"[A-Za-z]", item) and re.search(r"[0-9]", item)
-        }
-        for shape in shapes:
-            for found in re.findall(rf"(?<![\w-]){shape}(?![\w-])", self.text):
-                if found not in self.shipments:
-                    message = f"The document also names {found}, which is on none of these lines."
-                    self.problems.append(reason("bad_value", message, "lines"))
-                    return
+    def _look_for_more(self, invoice: Invoice, mark: DecimalMark | None) -> None:
+        """What the document says besides the answer, which a model may have left out."""
+        if _CREDIT_NOTE.search(self.text) and not (invoice.total and invoice.total < 0):
+            message = "The document calls itself a credit note, but its total is not below zero."
+            self.problems.append(reason("credit_note", message))
+        if found := _NO_INVOICE.search(self.text):
+            self._also(f'The document says "{found.group()}", so it may not be an invoice.')
+        if other := self._other_shipment():
+            self._also(f"The document also names {other}, which is on none of these lines.")
+        if invoice.number and (other := other_invoice(self.text, {invoice.number})):
+            self._also(f"The document also names invoice {other}.")
+        if invoice.currency:
+            for written, codes in currencies_in(self.text):
+                if invoice.currency not in codes:
+                    self._also(
+                        f"The document also uses {written}, and not only {invoice.currency}."
+                    )
+        if invoice.total is not None and mark and self._has_other_total(invoice.total, mark):
+            self._also("The document has more than one total, and they are not the same.")
+
+    def _also(self, message: str) -> None:
+        self.problems.append(reason("also_says", message))
+
+    def _other_shipment(self) -> str | None:
+        """A number that looks like those of our shipments, but is on none of the lines."""
+        for shape in {_shape(item) for item in self.shipments if re.search(r"[0-9]", item)}:
+            for found in re.finditer(rf"(?<![\w-]){shape}(?![\w-])", self.text):
+                if found.group() not in self.shipments:
+                    return found.group()
+        return None
+
+    def _has_other_total(self, total: Decimal, mark: DecimalMark) -> bool:
+        for written in named(self.text, "total"):
+            if not re.search(r"[.,][0-9]{2}\Z", written):
+                continue  # a day or a count
+            try:
+                if parse_money(written, mark) != abs(total):
+                    return True
+            except BadValue:
+                continue
+        return False
 
     def _decimal_mark(self) -> DecimalMark | None:
         """Worked out from all the amounts together. None if they do not settle it."""
@@ -218,17 +279,18 @@ class _AnswerReading:
 
     def _bank(self, number: str | None) -> tuple[str | None, tuple[str, ...]]:
         """The account on the invoice, and every account in the document."""
-        found = accounts_in(self.lines)
+        found = find_accounts(self.lines)
         quoted = self.answer.bank_account
         account = self._value("bank_account", LABELS["bank_account"], quoted, str)
         if account is None and not any(item.field == "bank_account" for item in self.problems):
-            by_key = {bank_key(item): item for item in found}
+            by_key = {bank_key(item): (item, line) for item, line in found}
             if len(by_key) == 1:
-                [account] = by_key.values()
-                position = next(n for n, line in enumerate(self.lines, 1) if account in line)
-                self.sources["bank_account"] = (position, 1)
-        sent = (*found, *([account] if account else []))
-        self.problems += unplaced_number(self.lines, (*sent, number), "document")
+                [(account, line)] = by_key.values()
+                self.sources["bank_account"] = (line, 1)
+        sent = (*(item for item, _ in found), *([account] if account else []))
+        lines = without_invoice_number(self.text, number).split("\n")
+        explained = (*sent, *no_accounts(number, self.shipments))
+        self.problems += unplaced_number(lines, explained, "document")
         return account, tuple(dict.fromkeys(sent))
 
     def _number(self, text: str) -> str:
@@ -238,6 +300,24 @@ class _AnswerReading:
 
     def _date(self, text: str) -> date:
         return _date(text, self.date_order)
+
+
+def _shape(item: str) -> str:
+    """NF-20004 becomes a pattern for NF- and any digits. Without a letter to go by, it is only
+    for as many digits."""
+    digits = "[0-9]+" if re.search(r"[A-Za-z]", item) else None
+    return re.sub(r"[0-9]+", lambda run: digits or f"[0-9]{{{len(run[0])}}}", re.escape(item))
+
+
+def other_invoice(text: str, known: set[str | None]) -> str | None:
+    """The number of an invoice in the text that is not one of these."""
+    keys = {number_key(number) for number in known if number}
+    return next((item for item in named(text, "number") if number_key(item) not in keys), None)
+
+
+def no_accounts(number: str | None, shipments: Iterable[str]) -> tuple[str, ...]:
+    """Numbers that explain themselves. One without a letter could be a bank account as well."""
+    return tuple(item for item in (number, *shipments) if item and re.search(r"[A-Za-z]", item))
 
 
 def _currency(text: str) -> str:
@@ -257,5 +337,6 @@ def _date(text: str, order: DateOrder) -> date:
         day, month, year = found[2], found[1], found[3]
     else:
         return parse_date(text, order)
-    number = _MONTHS.index(month[:3].lower()) + 1
+    short = month[:3].lower()
+    number = _MONTHS.index(_GERMAN.get(short, short)) + 1
     return parse_date(f"{year}-{number:02d}-{int(day):02d}", "ymd")

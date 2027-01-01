@@ -8,4 +8,5 @@ ALTER TABLE files ADD COLUMN kind text NOT NULL DEFAULT 'csv'
 ALTER TABLE files ADD COLUMN answers jsonb NOT NULL DEFAULT '[]';
 
 INSERT INTO assistant.reason_sentences VALUES
-    ('not_read', 'We could not read an invoice from this PDF or email.');
+    ('not_read', 'We could not read an invoice from this PDF or email.'),
+    ('also_says', 'The PDF or email also says something that does not fit this invoice.');

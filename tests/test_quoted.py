@@ -133,7 +133,7 @@ def test_a_space_between_thousands_is_not_half_an_amount() -> None:
     [
         ("Tax invoice number", True),
         ("Rechnung Nr.", True),
-        ("No.", True),
+        ("No.", False),
         ("Customer number", False),
         ("Invoice for order", False),
     ],
@@ -261,7 +261,7 @@ def test_a_description_below_its_shipment_is_fine() -> None:
 
 def test_a_shipment_that_is_on_no_line() -> None:
     reading = read(lines=[*LINES, "NF-20010      Hull to York                    10.00"])
-    assert problems(reading) == [("bad_value", "lines")]
+    assert problems(reading) == [("also_says", None)]
     assert "NF-20010" in reading.problems[0].message
 
 
@@ -284,7 +284,7 @@ def test_a_symbol_of_another_currency() -> None:
     reading = read(
         answer(total=quoted("$1,560.00", "Total GBP $1,560.00")), swapped("1,560.00", "$1,560.00")
     )
-    assert problems(reading) == [("bad_value", "total")]
+    assert problems(reading) == [("bad_value", "total"), ("also_says", None)]
 
 
 def test_amounts_with_two_kinds_of_decimal_mark() -> None:

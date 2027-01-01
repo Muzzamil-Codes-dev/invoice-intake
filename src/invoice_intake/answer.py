@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from invoice_intake.values import without_hidden_letters
 
 
 class _Shape(BaseModel):
@@ -12,6 +14,11 @@ class _Shape(BaseModel):
 class Quoted(_Shape):
     value: str  # exactly as it is written in the document
     quote: str  # the value with the words around it, also exactly as written
+
+    @field_validator("value", "quote")
+    @classmethod
+    def _clean(cls, text: str) -> str:
+        return without_hidden_letters(text)  # as in the text of the document
 
 
 class AnswerLine(_Shape):

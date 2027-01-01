@@ -26,6 +26,7 @@ MAY_ACCEPT = {
     "bank_changed": True,
     "bank_unread": True,
     "credit_note": True,
+    "also_says": True,  # a PDF or an email holds something that does not fit what was read
     "same_number_different_content": True,
     "unreadable_file": False,
     "empty_file": False,
