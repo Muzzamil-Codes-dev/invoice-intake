@@ -193,7 +193,7 @@ def look(
         reading = _read_same(store, document)
         decisions = store.decisions(document_id)
         header: list[str] = []
-        if reading and reading.rows:
+        if reading and reading.rows and document.file_kind == "csv":
             file = store.file(document.file_id)
             assert file.column_map is not None  # there are rows, so a map was used
             header = read_header(file.content, file.column_map)
@@ -266,7 +266,7 @@ def _read_same(store: Store, document: StoredDocument) -> Reading | None:
 
 def _read_file(store: Store, file: StoredFile) -> list[Reading]:
     known = store.reference_for(file.carrier_id, []).carrier_known
-    return read(file.content, file.carrier_id, known, file.column_map)
+    return read(file, known)
 
 
 def _same_reading(document: StoredDocument, readings: list[Reading]) -> Reading | None:
@@ -459,11 +459,14 @@ def read_again(
         )
         store.save_decision(document_id, "read_again", changes, (), "")
         store.start_attempt(file_id, carrier_id, used_map)
-        return record(store, file_id, carrier_id, True, used_map, file.content, today, tolerance)
+        return record(store, file_id, today, tolerance)
 
 
 def _stopped_by_layout(document: StoredDocument) -> bool:
-    return any(item.code in LAYOUT_CODES for item in document.reasons)
+    """A layout is only about the columns of a CSV."""
+    return document.file_kind == "csv" and any(
+        item.code in LAYOUT_CODES for item in document.reasons
+    )
 
 
 def _read_with(data: bytes, carrier_id: str, column_map: ColumnMap) -> list[Reading]:

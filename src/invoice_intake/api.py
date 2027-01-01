@@ -23,6 +23,7 @@ from invoice_intake.checks import PRICE_TOLERANCE
 from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.intake import FileResult, load_file
 from invoice_intake.model import Reading, Reason
+from invoice_intake.reader import Reader
 from invoice_intake.review import BadInput, Conflict, Detail
 from invoice_intake.store import Connection, Store, StoredDocument, Suggestion, connect
 
@@ -97,7 +98,9 @@ class TooBig(Exception):
     pass
 
 
-def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
+def create_app(
+    url: str, tolerance: Decimal = PRICE_TOLERANCE, reader: Reader | None = None
+) -> FastAPI:
     app = FastAPI(title="Invoice intake", docs_url=None, redoc_url=None, openapi_url=None)
     _add_safety(app)
     _add_errors(app)
@@ -127,7 +130,7 @@ def create_app(url: str, tolerance: Decimal = PRICE_TOLERANCE) -> FastAPI:
 
         def load() -> Json:
             with connect(url) as conn:
-                result = load_file(conn, data, name, carrier, _today(), tolerance)
+                result = load_file(conn, data, name, carrier, _today(), tolerance, reader)
                 return _file_result(conn, result)
 
         return await run_in_threadpool(load)
