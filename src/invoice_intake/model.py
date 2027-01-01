@@ -17,6 +17,7 @@ MAY_ACCEPT = {
     "total_does_not_add_up": False,
     "carrier_unknown": False,
     "no_column_map": False,
+    "not_read": False,  # a PDF or an email, and nobody could say what is in it
     "date_in_future": True,
     "shipment_unknown": True,
     "shipment_of_other_carrier": True,
