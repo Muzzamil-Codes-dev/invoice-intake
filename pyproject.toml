@@ -1,7 +1,7 @@
 [project]
 name = "invoice-intake"
 version = "0.1.0"
-description = "Carrier invoices into Postgres, with a plain reason for everything that is stopped"
+description = "Carrier invoices from CSVs, PDFs and emails into Postgres, with a plain reason for everything that is stopped"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

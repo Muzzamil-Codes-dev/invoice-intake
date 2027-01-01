@@ -51,11 +51,11 @@
 
 ## Tasks
 
-- [ ] 1. Text out of PDFs and emails
-- [ ] 2. Believing an answer, and finding bank details
-- [ ] 3. Saving the answer, and loading through the same checks
-- [ ] 4. The two readers
-- [ ] 5. Made-up documents, their score, and a model that is wrong on purpose
-- [ ] 6. The page: PDFs and emails can be dropped, and a field points at its line
-- [ ] 7. The paid run, ready but not started
-- [ ] 8. README
+- [x] 1. Text out of PDFs and emails
+- [x] 2. Believing an answer, and finding bank details
+- [x] 3. Saving the answer, and loading through the same checks
+- [x] 4. The two readers
+- [x] 5. Made-up documents, their score, and a model that is wrong on purpose
+- [x] 6. The page: PDFs and emails can be dropped, and a field points at its line
+- [x] 7. The paid run, ready but not started
+- [x] 8. README

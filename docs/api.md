@@ -70,7 +70,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 
 ```json
 {"id": 9, "outcome": "needs_person", "duplicate": false,
- "file": {"id": 4, "name": "june.csv", "received_at": "2026-12-27T09:30:00Z"},
+ "file": {"id": 4, "name": "june.csv", "received_at": "2026-12-27T09:30:00Z", "kind": "csv"},
  "carrier": {"id": "harbour-line", "name": "Harbour Line Haulage"},
  "line_count": 1,
  "values": {"number": "HL-1", "issued_on": "2026-06-01", "total": null, "line 1 amount": "100.00"},
@@ -86,10 +86,11 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 
 - `values` has every field, `null` when it is missing or could not be read. For a decided document it includes the corrections.
 - `sources` gives the row number and column, both counted from 1. A field may have none.
+- `file.kind` is `csv`, `pdf` or `email`. The last two have no `header`, and a row is a line of text in one cell. For an email, its own text comes below the attached invoice, after a row that says "The email says:".
 - `reasons` are the reasons now, for one that is waiting. They can differ from when it arrived.
 - `earlier` is the loaded invoice with the same number, if there is one: `{"invoice_id": 3, "values": {...}, "line_count": 1}`. Accepting `same_number_different_content` replaces it.
 - `duplicate` is true when it is waiting but its invoice has been loaded from another file since.
-- `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below.
+- `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below. It is always false for a PDF or an email.
 - A decision is `{"action", "changes": [{"field", "from", "to"}], "accepted": [reason], "note", "decided_at"}`. `action` is `loaded`, `duplicate`, `rejected` or `read_again`.
 - `suggestion` is what an AI assistant suggested, or `null`. See below.
 
