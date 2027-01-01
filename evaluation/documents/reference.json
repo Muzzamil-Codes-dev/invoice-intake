@@ -1,0 +1,573 @@
+{
+  "carriers": [
+    {
+      "id": "harbour-line",
+      "name": "Harbour Line Haulage",
+      "bank_account": "GB00 TEST 0000 0000 0001",
+      "column_map": {
+        "columns": {
+          "number": "Invoice No",
+          "issued_on": "Invoice Date",
+          "currency": "Currency",
+          "shipment_ref": "Shipment",
+          "description": "Description",
+          "amount": "Line Amount",
+          "subtotal": "Net",
+          "tax": "VAT",
+          "total": "Gross",
+          "bank_account": "Pay To"
+        },
+        "date_order": "dmy",
+        "decimal_mark": ".",
+        "delimiter": ",",
+        "encoding": "utf-8"
+      }
+    },
+    {
+      "id": "nordwind-spedition",
+      "name": "Nordwind Spedition",
+      "bank_account": "DE00 TEST 0000 0000 0002",
+      "column_map": {
+        "columns": {
+          "bank_account": "Bankverbindung",
+          "number": "Rechnungsnr.",
+          "issued_on": "Datum",
+          "shipment_ref": "Sendung",
+          "description": "Leistung",
+          "amount": "Betrag",
+          "subtotal": "Zwischensumme",
+          "tax": "MwSt",
+          "total": "Gesamt",
+          "currency": "Währung"
+        },
+        "date_order": null,
+        "decimal_mark": ",",
+        "delimiter": ";",
+        "encoding": "cp1252"
+      }
+    },
+    {
+      "id": "prairie-haul",
+      "name": "Prairie Haul Trucking",
+      "bank_account": "TEST-ACCT-000003",
+      "column_map": {
+        "columns": {
+          "shipment_ref": "LOAD_REF",
+          "description": "LANE",
+          "amount": "LINE_AMT",
+          "number": "BILL_NBR",
+          "issued_on": "BILL_DT",
+          "currency": "CUR",
+          "subtotal": "SUB_AMT",
+          "tax": "TAX_AMT",
+          "total": "TOTAL_DUE",
+          "bank_account": "REMIT_ACCT"
+        },
+        "date_order": "mdy",
+        "decimal_mark": ".",
+        "delimiter": "\t",
+        "encoding": "utf-8-sig"
+      }
+    }
+  ],
+  "shipments": [
+    {
+      "ref": "NF-20008",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1264.45",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20012",
+      "carrier_id": "harbour-line",
+      "agreed_price": "564.07",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20014",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1250.71",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20023",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1743.17",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20031",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1794.21",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20034",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1713.49",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20043",
+      "carrier_id": "harbour-line",
+      "agreed_price": "245.58",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20047",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1651.86",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20055",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1629.16",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20064",
+      "carrier_id": "harbour-line",
+      "agreed_price": "692.48",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20065",
+      "carrier_id": "harbour-line",
+      "agreed_price": "302.79",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20070",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1146.34",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20076",
+      "carrier_id": "harbour-line",
+      "agreed_price": "682.05",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20078",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1556.24",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20085",
+      "carrier_id": "harbour-line",
+      "agreed_price": "362.59",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20092",
+      "carrier_id": "harbour-line",
+      "agreed_price": "255.18",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20093",
+      "carrier_id": "harbour-line",
+      "agreed_price": "639.68",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20094",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1312.04",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20101",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1180.45",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20105",
+      "carrier_id": "harbour-line",
+      "agreed_price": "787.20",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20107",
+      "carrier_id": "harbour-line",
+      "agreed_price": "895.81",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20108",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1154.92",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20111",
+      "carrier_id": "harbour-line",
+      "agreed_price": "725.89",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20113",
+      "carrier_id": "harbour-line",
+      "agreed_price": "108.71",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20121",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1356.17",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20129",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1413.96",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20132",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1178.98",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20139",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1182.98",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20142",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1113.56",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20143",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "463.67",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20151",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "757.05",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20157",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "856.79",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20161",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "120.65",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20169",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "413.50",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20177",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1586.20",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20180",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "894.77",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20184",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "577.55",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20191",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1344.88",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20192",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "352.20",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20193",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1423.11",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20197",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1106.58",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20204",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1643.60",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20209",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1443.34",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20211",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "411.35",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20219",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1546.34",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20221",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "814.57",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20225",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "123.44",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20230",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "1158.53",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20234",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "238.48",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20237",
+      "carrier_id": "nordwind-spedition",
+      "agreed_price": "819.14",
+      "currency": "EUR"
+    },
+    {
+      "ref": "NF-20240",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "321.67",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20243",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1260.55",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20246",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1626.32",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20252",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "897.37",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20260",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "256.34",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20265",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "915.98",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20267",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "277.29",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20268",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "419.59",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20276",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "283.60",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20277",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1390.52",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20284",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1607.45",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20286",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "290.24",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20293",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "945.46",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20301",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1292.73",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20303",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1439.73",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20304",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "893.26",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20306",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1340.79",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20310",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "375.92",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20318",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "750.64",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20324",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "869.13",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20328",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1438.94",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20334",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "1238.49",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20338",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "937.10",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20343",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "600.37",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20350",
+      "carrier_id": "prairie-haul",
+      "agreed_price": "605.05",
+      "currency": "USD"
+    },
+    {
+      "ref": "NF-20356",
+      "carrier_id": "harbour-line",
+      "agreed_price": "630.22",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20362",
+      "carrier_id": "harbour-line",
+      "agreed_price": "186.35",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20365",
+      "carrier_id": "harbour-line",
+      "agreed_price": "375.77",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20369",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1165.23",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20375",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1717.81",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20380",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1672.66",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20385",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1575.74",
+      "currency": "GBP"
+    },
+    {
+      "ref": "NF-20386",
+      "carrier_id": "harbour-line",
+      "agreed_price": "1760.30",
+      "currency": "GBP"
+    }
+  ]
+}

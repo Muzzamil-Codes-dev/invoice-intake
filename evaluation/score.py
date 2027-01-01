@@ -12,6 +12,7 @@ from typing import Any
 from evaluation.scratch_db import open_empty
 from invoice_intake.intake import load_file
 from invoice_intake.model import Invoice
+from invoice_intake.reader import Reader
 from invoice_intake.reference import save_reference
 from invoice_intake.store import Connection, Store, migrate
 
@@ -75,7 +76,9 @@ def true_values(invoice: Invoice) -> dict[str, Any]:
     return values
 
 
-def run(conn: Connection, folder: Path) -> tuple[dict[Key, Judged], dict[Key, Judged]]:
+def run(
+    conn: Connection, folder: Path, reader: Reader | None = None
+) -> tuple[dict[Key, Judged], dict[Key, Judged]]:
     """Load every labelled file in order. Returns the labels and what really happened."""
     store = Store(conn)
     save_reference(store, folder / "reference.json")
@@ -91,7 +94,8 @@ def run(conn: Connection, folder: Path) -> tuple[dict[Key, Judged], dict[Key, Ju
                 label["outcome"], kinds(label["codes"]), label["invoice"]
             )
 
-        loaded = load_file(conn, (folder / name).read_bytes(), name, file["carrier_id"], today)
+        data = (folder / name).read_bytes()
+        loaded = load_file(conn, data, name, file["carrier_id"], today, reader=reader)
         for position, decision in enumerate(loaded.documents, start=1):
             invoice = store.invoice_from(loaded.file_id, position)
             results[name, position] = Judged(
