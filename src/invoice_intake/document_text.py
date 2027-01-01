@@ -29,8 +29,9 @@ MOST_PAGES = 20
 MOST_ATTACHMENTS = 10
 LONGEST_TEXT = 30_000  # letters, so that one document cannot cost much to read
 LONGEST_COVERING = 60_000  # letters around the invoices, which nobody is asked about
-LARGEST_LOGO = 0.1  # of the page
-LARGEST_LOGO_BYTES = 20_000  # in an email, where we do not see how large it is shown
+LARGEST_LOGO = 0.04  # of the page
+LARGEST_LOGO_BYTES = 10_000  # in an email, where we do not see how large it is shown
+LITTLE_TEXT = 40  # letters, such as "Page 2 of 2" and the name of a company
 WIDE_GAP = "   "
 PLAIN = ("7bit", "8bit", "binary")  # an email inside another one may not be packed
 CSV_ENDINGS = (".csv", ".tsv", ".txt")
@@ -144,7 +145,7 @@ def _shows_more(page: PageObject, text: str) -> bool:
         size = float(page.mediabox.width) * float(page.mediabox.height)
     except Exception:  # it cannot be looked at, so a person does
         return True
-    if not text.strip():
+    if len(re.sub(r"\W", "", text)) < LITTLE_TEXT:
         return bool(covered or drawn)
     return sum(covered) > LARGEST_LOGO * size
 
@@ -277,11 +278,11 @@ def _attachment(item: Message) -> Part:
         except Unreadable:
             return Part("text", problem=f'The attached file "{name}" is damaged.')
     if kind == "csv" and name.casefold().endswith(CSV_ENDINGS):
-        return Part("csv", data=data, lines=_lines(_decoded(data)))
+        return Part("csv", data=data, lines=_lines(decoded(data)))
     return Part("text", problem=f'The attached file "{name}" is not a PDF or a CSV.')
 
 
-def _decoded(data: bytes) -> str:
+def decoded(data: bytes) -> str:
     """Any text, without being sure of its letters. It is only searched, never loaded."""
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16", errors="replace")

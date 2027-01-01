@@ -151,7 +151,7 @@ It earned its place on the first day. My first version let 25 wrong invoices thr
 
 **Then a reviewer broke it.** I chose those mistakes myself, so the zero only covers what I had thought of. An AI agent told to get wrong invoices loaded found about fifty more ways. An account split over two lines went unseen. "Delivery note DN-55" passed as an invoice number, because I had listed the names that are wrong instead of the ones that are right. Typing into the bank field removed a warning. I changed those rules rather than adding exceptions, and sent the reviewer back.
 
-It found twelve more kinds, and several needed no mistake by the model. "CREDIT  NOTE" with two spaces loaded as a charge. "To pay 150.00" below a total of 100.00 was ignored, because "to pay" was not a name I had listed. That is why nothing may be left over now. Every way in from both rounds is a test, in `tests/test_attacks.py` and `tests/test_attacks_again.py`.
+It found twelve more kinds, and then eight smaller ones in a third round. Several needed no mistake by the model. "CREDIT  NOTE" with two spaces loaded as a charge. "To pay 150.00" below a total of 100.00 was ignored, because "to pay" was not a name I had listed. That is why nothing may be left over now. I did not run a fourth round after the last fixes. Every way in that was found is a test, in `tests/test_attacks.py` and `tests/test_attacks_again.py`.
 
 The clean one that stops has a phone number right below the bank details, which looks like another account. I would rather stop that one than miss a real one.
 
@@ -181,7 +181,7 @@ Fixing the first one changed the right answers for two of the test documents. A 
 - The names of values are known in English and German only. An invoice in another language goes to a person.
 - Scans and photos are not read. A large picture stops the invoice, but words inside a small one, the size of a logo, go unnoticed.
 - Hidden text in a PDF is read like any other, and shown to the person.
-- It stops good invoices too. A unit price or a fuel rate is an amount that is not in the invoice, and a number close to the bank details that does not say what it is looks like another account.
+- It stops good invoices too. A unit price or a fuel rate is an amount that is not in the invoice, and a number close to the bank details that does not say what it is looks like another account. So does a phone number on a line about paying.
 - Dates such as 03/04/2026 in a PDF are read the way that carrier writes them in its CSVs.
 - Two numbers such as `1-12` and `11-2` count as the same number, because dashes are ignored. If they arrive in one file they stop together, and the reason can be confusing.
 - Two different carriers billing the same shipment at the very same moment could both load. Files from one carrier take turns, but files from two carriers do not.

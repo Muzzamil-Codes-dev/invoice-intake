@@ -20,7 +20,7 @@ from reportlab.pdfgen import canvas
 from invoice_intake import review
 from invoice_intake.answer import Answer, AnswerLine
 from invoice_intake.api import create_app
-from invoice_intake.bank_lines import accounts_in, has_other_account
+from invoice_intake.bank_lines import find_accounts, has_other_account
 from invoice_intake.document_text import split
 from invoice_intake.quoted import read_answer
 from invoice_intake.reader import RecordedReader, Reply
@@ -109,7 +109,7 @@ def test_our_own_sort_code_and_account_are_not_new() -> None:
         "IBAN GB00 TEST 1020 3012 3456 78",
         "Sort code 10-20-30 Account 12345678",
     ]
-    assert not has_other_account(lines, accounts_in(lines))
+    assert not has_other_account(lines, [account for account, _ in find_accounts(lines)])
 
 
 @pytest.mark.parametrize("more", [[NEW_BANK], [f"Old bank {ACCOUNT}", NEW_BANK]])

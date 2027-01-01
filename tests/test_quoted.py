@@ -158,7 +158,8 @@ def test_the_words_in_front_of_an_invoice_number(label: str, believed: bool) -> 
     ],
 )
 def test_dates(written: str, order: DateOrder, expected: date | None) -> None:
-    reading = read(answer(issued_on=quoted(written)), swapped("12/04/2026", written), order)
+    lines = [line.replace("30/05/2026", "2026-05-30") for line in swapped("12/04/2026", written)]
+    reading = read(answer(issued_on=quoted(written)), lines, order)
     assert reading.invoice.issued_on == expected
     assert bool(reading.problems) is (expected is None)
 

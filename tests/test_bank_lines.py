@@ -1,6 +1,6 @@
 import pytest
 
-from invoice_intake.bank_lines import accounts_in, has_other_account
+from invoice_intake.bank_lines import find_accounts, has_other_account
 
 
 @pytest.mark.parametrize(
@@ -16,7 +16,7 @@ from invoice_intake.bank_lines import accounts_in, has_other_account
     ],
 )
 def test_account_numbers(line: str, found: tuple[str, ...]) -> None:
-    assert accounts_in([line]) == found
+    assert tuple(account for account, _ in find_accounts([line])) == found
 
 
 @pytest.mark.parametrize(

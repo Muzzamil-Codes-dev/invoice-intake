@@ -33,6 +33,7 @@ from invoice_intake.left_over import (
     other_invoice_date,
     other_number,
     reminder_in,
+    writes_dates_otherwise,
 )
 from invoice_intake.model import (
     Invoice,
@@ -95,7 +96,10 @@ class _AnswerReading:
         self.lines = lines
         self.text = "\n".join(lines)
         self.carrier_id = carrier_id
-        self.date_order = date_order
+        # The order comes from the carrier's CSVs. A PDF from another program can differ.
+        self.date_order = (
+            None if date_order and writes_dates_otherwise(self.text, date_order) else date_order
+        )
         self.problems: list[Reason] = []
         self.sources: dict[str, tuple[int, int]] = {}
         self.shipments = {

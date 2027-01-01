@@ -10,7 +10,7 @@ from invoice_intake.answer import SavedAnswer
 from invoice_intake.bank_lines import find_accounts, unplaced_number
 from invoice_intake.checks import bank_key
 from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv
-from invoice_intake.document_text import Part, SplitFile, split
+from invoice_intake.document_text import Part, SplitFile, decoded, split
 from invoice_intake.find_in_text import without_invoice_numbers
 from invoice_intake.layout import fits_another_delimiter
 from invoice_intake.left_over import (
@@ -55,12 +55,10 @@ def _with_the_rest(readings: list[tuple[Part, Reading]], document: SplitFile) ->
     everything = [reading for _, reading in readings]
     email = _Around.of("email", document.covering, everything)
     notes = _about_the_email(document.covering, [r.invoice for r in everything if r.invoice.lines])
-    # A letter about a new bank can be a file of its own. A CSV with invoices in it is no letter.
-    with_invoices = {id(part) for part, reading in readings if reading.invoice.lines}
     others = [
         (part, _Around.of("other file", part.lines, everything))
         for part in document.parts
-        if len(document.parts) > 1 and not (part.kind == "csv" and id(part) in with_invoices)
+        if len(document.parts) > 1 and _may_be_a_letter(part, readings)
     ]
     complete = []
     for own, reading in readings:
@@ -71,6 +69,12 @@ def _with_the_rest(readings: list[tuple[Part, Reading]], document: SplitFile) ->
                     reading = other.added_to(reading)
         complete.append(reading)
     return complete
+
+
+def _may_be_a_letter(part: Part, readings: list[tuple[Part, Reading]]) -> bool:
+    """A letter about a new bank can be a file of its own. A CSV with invoices in it is none."""
+    has_invoices = any(reading.invoice.lines for own, reading in readings if own is part)
+    return part.kind != "csv" or not has_invoices
 
 
 def _about_the_email(covering: tuple[str, ...], invoices: list[Invoice]) -> list[str]:
@@ -84,11 +88,11 @@ def _about_the_email(covering: tuple[str, ...], invoices: list[Invoice]) -> list
     numbers = {invoice.number for invoice in invoices if invoice.number}
     shipments = {x.shipment_ref for invoice in invoices for x in invoice.lines if x.shipment_ref}
     if other := other_number_or_invoice(text, numbers, shipments):
-        notes.append(f"The email also names {other}, which is in none of its files.")
+        notes.append(f"The email also names {other}, which is not in the invoice.")
     amounts = set().union(*map(amounts_of, invoices))
     amounts.add(sum((invoice.total or Decimal(0) for invoice in invoices), Decimal(0)))
     if other := other_amount(text, amounts):
-        notes.append(f"The email also has the amount {other}, which is in none of its files.")
+        notes.append(f"The email also has the amount {other}, which is not in the invoice.")
     return notes
 
 
@@ -149,12 +153,27 @@ def _read_csv(data: bytes, carrier_id: str, column_map: ColumnMap | None) -> lis
         message = "Nobody has set up how to read this carrier's files yet."
         return [nothing_read(carrier_id, reason("no_column_map", message))]
     try:
-        return read_csv(data, carrier_id, column_map)
+        return _with_unused_columns(read_csv(data, carrier_id, column_map), data)
     except Unreadable as error:
         if error.code == "unreadable_file" and fits_another_delimiter(data, column_map):
             message = "The columns are separated in another way than in the saved layout."
             return [nothing_read(carrier_id, reason("no_column_map", message))]
         return [nothing_read(carrier_id, reason(error.code, error.message))]
+
+
+def _with_unused_columns(readings: list[Reading], data: bytes) -> list[Reading]:
+    """A note such as "our new bank is ..." can be in a column that the layout leaves out."""
+    known = {bank_key(account) for reading in readings for account in reading.sent_banks}
+    numbers = {bank_key(reading.invoice.number) for reading in readings}
+    lines = decoded(data).splitlines()
+    if all(bank_key(x) in known | numbers for line in lines for x, _ in find_accounts([line])):
+        return readings
+    message = "The file has an account outside the column for bank details."
+    found = reason("bank_unread", message, "bank_account")
+    return [
+        replace(reading, problems=(*reading.problems, found)) if reading.invoice.lines else reading
+        for reading in readings
+    ]
 
 
 def _read_attached_csv(part: Part, carrier_id: str, column_map: ColumnMap | None) -> list[Reading]:

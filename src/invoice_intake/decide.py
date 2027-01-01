@@ -53,9 +53,11 @@ def _names_a_new_bank(reading: Reading, found: list[Reason], earlier: Invoice) -
 
 
 def _all_reasons(reading: Reading, reasons: list[Reason]) -> list[Reason]:
-    """A value that could not be read is not also reported as missing."""
+    """A value that could not be read is not also reported as missing, and a new account that we
+    did find not also as one that we could not read."""
     unread = {problem.field for problem in reading.problems}
-    return list(reading.problems) + [
+    is_new = bool(reading.sent_banks) and any(item.code == "bank_changed" for item in reasons)
+    return [item for item in reading.problems if not (is_new and item.code == "bank_unread")] + [
         item
         for item in reasons
         if item.code != "missing_field" or not unread & {item.field, COLUMNS_SHIFTED}

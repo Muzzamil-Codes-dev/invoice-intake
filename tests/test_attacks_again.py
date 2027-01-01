@@ -20,8 +20,8 @@ from invoice_intake.quoted import read_answer
 from invoice_intake.store import Connection, StoredFile
 from tests.test_attacks import charge, drawn, found, text
 from tests.test_document_text import email, pdf
-from tests.test_documents import NEW_ACCOUNT, Pretend, known, page, quoted, send  # noqa: F401
-from tests.test_intake import codes, ready  # noqa: F401
+from tests.test_documents import ACCOUNT, NEW_ACCOUNT, Pretend, known, page, quoted, send  # noqa: F401
+from tests.test_intake import HEADER, codes, ready, row  # noqa: F401
 
 
 @pytest.mark.parametrize(
@@ -248,6 +248,107 @@ def test_a_currency_written_in_another_way(known: Connection, total: str) -> Non
     assert "also_says" in found(known, data, total=quoted("100.00"))
 
 
+# The third round
+
+
+@pytest.mark.parametrize(
+    "more",
+    [
+        ["Fuel surcharge EUR50.00", "To pay EUR150.00"],
+        ["Fuel surcharge of 50.00 to be added to this invoice"],
+        ["150.00 to pay"],
+        ["Fuel surcharge 1 000.00"],
+        ["To pay 1 100.00"],
+        ["Dieselzuschlag 50,- EUR"],
+        ["Endbetrag 150.-"],
+        ["Plus EUR 50 fuel surcharge"],
+        ["Please pay EUR 150 in total"],
+        ["150 EUR by bank"],
+        ["To pay 150.0"],
+    ],
+)
+def test_an_amount_in_any_spelling(known: Connection, more: list[str]) -> None:
+    assert "also_says" in found(known, text(*page("INV-1", "A1", *more)))
+    assert "also_says" in found(known, email("\n".join(more), a__pdf=pdf(page("INV-2", "A2"))))
+
+
+def test_a_document_that_writes_its_dates_the_other_way_round() -> None:
+    lines = ["Invoice INV-1", "Invoice date: 06/05/2026", "Due date: 06/30/2026", *page()[1:]]
+    given = Pretend(issued_on=quoted("06/05/2026")).read("\n".join(page())).answer
+    reading = read_answer(given, lines, "acme", "dmy")
+    assert [item.code for item in reading.problems] == ["ambiguous_date"]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        *("CREDIT", "Freight credit", "Credit adjustment", "Credit for damaged goods"),
+        *("We credit you as follows", "Kreditnote", "Return of overpayment"),
+    ],
+)
+def test_any_kind_of_credit(known: Connection, words: str) -> None:
+    assert found(known, text(*page("INV-1", "A1", words))) == {"credit_note"}
+
+
+@pytest.mark.parametrize("words", ["Credit terms 30 days", "Credit card accepted", "Creditor 7"])
+def test_credit_that_is_none(known: Connection, words: str) -> None:
+    assert found(known, text(*page("INV-1", "A1", words))) == {"loaded"}
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [f"Our usual IBAN {ACCOUNT}", "Our bank details have changed, see our letter"],
+        ["Our bank details have changed, see our letter", f"IBAN {ACCOUNT}"],
+        ["Our payment details have changed:", "Acme Ltd", "12 High Street", "Hull", "12345678"],
+        ["Our payment details have changed, see our website"],
+        ["Please pay to: customer 12345678"],
+        ["Please pay to Reg 1234 12345678"],
+        ["Account / Tel 01482 555010 12345678"],
+        ["Please pay by mobile 07700 900123"],
+        ["Betaling: Reg. 1234 5678901", "Bank"],
+    ],
+)
+def test_words_that_do_not_excuse_an_account(known: Connection, lines: list[str]) -> None:
+    assert found(known, text(*page("INV-1", "A1", *lines))) == {"bank_unread"}
+    beside = email("\n".join(lines), a__pdf=pdf(page("INV-2", "A2")))
+    assert found(known, beside) == {"bank_unread"}
+
+
+def test_a_promise_never_to_change_the_bank(known: Connection) -> None:
+    lines = page("INV-1", "A1", f"Pay to {ACCOUNT}", "We will never change our bank details")
+    assert found(known, text(*lines)) == {"loaded"}
+
+
+def test_a_page_of_shapes_with_a_page_number(known: Connection) -> None:
+    def shapes(paper: Any) -> None:
+        paper.showPage()
+        paper.drawString(50, 20, "Page 2 of 2")
+        for place in range(300):
+            paper.bezier(place, 0, place, 9, 9, place, 20, 20)
+
+    assert found(known, drawn(shapes), "a.pdf") == {"also_says"}
+
+
+def test_a_wide_picture_of_one_line(known: Connection) -> None:
+    def line(paper: Any) -> None:
+        paper.drawImage(ImageReader(Image.new("RGB", (9, 9))), 50, 300, 350, 80)
+
+    assert found(known, drawn(line), "a.pdf") == {"also_says"}
+
+
+@pytest.mark.parametrize("name", ["a.csv", "a.eml"])
+def test_a_note_about_a_bank_in_a_column_we_do_not_use(known: Connection, name: str) -> None:
+    def data(number: str, shipment: str, note: str) -> bytes:
+        rows = f"{HEADER.strip()},Note\n{row(number, shipment).strip()},{note}\n"
+        content = rows.encode()
+        return content if name == "a.csv" else email("Hi", b__csv=content)
+
+    assert found(known, data("INV-1", "A1", "Thanks"), name) == {"loaded"}
+    note = f"Our new bank is {NEW_ACCOUNT}"
+    assert found(known, data("INV-2", "A2", note), name) == {"bank_unread"}
+
+
 # Good invoices that stopped for nothing
 
 
@@ -270,6 +371,8 @@ def test_a_symbol_right_at_the_amount(known: Connection) -> None:
         ["Payment terms from 12 April 2026", "30 days net"],
         ["Please pay by bank transfer", "Company no. 01234567", "VAT reg no GB 123 4567 89"],
         ["Steuernummer 12/345/67890", "Bitte überweisen"],
+        [f"IBAN {ACCOUNT}", "Company No. 07654321  VAT GB123456789", "PO 4500012345"],
+        ["Questions when you pay?", "accounts@acme.test", "+44 1482 555 010"],
     ],
 )
 def test_numbers_that_say_what_they_are(known: Connection, more: list[str]) -> None:
@@ -280,6 +383,12 @@ def test_a_heading_above_an_address() -> None:
     answer = Pretend().read("\n".join(page())).answer
     lines = ["INVOICE", "12 Dock Road", *page()]
     assert read_answer(answer, lines, "acme", "dmy").problems == ()
+
+
+def test_a_heading_over_numbered_rows() -> None:
+    lines = [page()[0], "Pos  Sendung  Betrag", "1    A1       100.00", *page()[2:]]
+    given = Pretend(lines=[charge("A1", "100.00")]).read("\n".join(page())).answer
+    assert read_answer(given, lines, "acme", "dmy").problems == ()
 
 
 def test_other_common_labels() -> None:

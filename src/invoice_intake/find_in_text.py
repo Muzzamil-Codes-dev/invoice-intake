@@ -8,6 +8,7 @@ import re
 import unicodedata
 from collections.abc import Collection, Iterator
 
+from invoice_intake.bank_lines import BANK
 from invoice_intake.values import CURRENCIES_FOR_SYMBOL, DASHES, KNOWN_CURRENCIES, number_key
 
 LONGEST_LABEL = 200
@@ -40,7 +41,7 @@ _DAY_OF_AN_INVOICE = re.compile(
     re.IGNORECASE,
 )
 _ONLY_A_DATE = re.compile(r"date|datum|dated|issued(?: on)?", re.IGNORECASE)
-_ABOUT_A_BANK = re.compile(r"\b(?:bank\w*|accounts?|acct|iban|konto\w*|kto)\b", re.IGNORECASE)
+_ABOUT_A_BANK = re.compile(rf"\b{BANK}\b", re.IGNORECASE)
 _SAME_SIGN = {"zł": "PLN", "kč": "CZK", "kr": "SEK/NOK/DKK", "fr.": "CHF"}
 _PERCENT = re.compile(r"[0-9]+(?:[.,][0-9]+)? ?%")
 _TOKEN = re.compile(r"(?<!\S)[(#$€£]?([^\W_][\w./\-]*)")

@@ -10,7 +10,7 @@ import unicodedata
 from collections.abc import Iterable, Sequence
 
 from invoice_intake.model import Reason, reason
-from invoice_intake.values import DASHES
+from invoice_intake.values import DASHES, MONTH
 
 SHORTEST_ACCOUNT = 15  # letters and digits of the shortest international account number
 SHORTEST_NUMBER = 6  # digits of a sort code, the shortest number that says where money goes
@@ -38,34 +38,45 @@ def _account(between: str) -> re.Pattern[str]:
 
 _ON_ONE_LINE = _account(_BETWEEN)
 _OVER_LINES = _account(_BETWEEN_LINES)
+# The words for a bank are in one list, and every rule about them uses it.
+BANK = (
+    r"(?:bank\w*|accounts?|acct|a/c|iban|konto\w*|kto|(?:payment|remittance) details"
+    r"|zahlungs(?:daten|verbindung))"
+)
 _ABOUT_MONEY = re.compile(
-    r"\b(iban|bic|swift|sort code|routing|accounts?|acct|a/c|bank\w*|konto\w*|kto|blz|remit\w*"
-    r"|pay\w*|zahl\w*|transfer\w*|überweis\w*|settle\w*|beneficiary|wire)\b",
+    rf"\b(?:{BANK}|bic|swift|sort code|routing|blz|remit\w*|pay\w*|zahl\w*|transfer\w*"
+    r"|überweis\w*|settle\w*|beneficiary|wire)\b",
     re.IGNORECASE,
 )
-_NEW = r"(?:new|chang\w*|updat\w*|different|moved|switched|neue\w*|ge[aä]ndert\w*)"
-_BANK = r"(?:bank\w*|accounts?|iban|konto\w*)"
+_NEW = (
+    r"(?<!never )(?<!not )\b"
+    r"(?:new|chang\w*|updat\w*|different|moved|switched|neue\w*|ge[aä]ndert\w*)"
+)
 _NEW_BANK = re.compile(
-    rf"\b(?:{_NEW}\b[^.]{{0,40}}\b{_BANK}|{_BANK}\b[^.]{{0,40}}\b{_NEW})\b", re.I
+    rf"(?:{_NEW}\b[^.]{{0,40}}\b{BANK}|\b{BANK}\b[^.]{{0,40}}{_NEW})\b", re.IGNORECASE
 )
-# Numbers that say themselves that they are something else.
+# Numbers that say themselves that they are something else. Only one each, and no longer than a
+# phone number, or an account right behind it would be excused as well.
 _OTHER_NUMBER = re.compile(
-    r"\b(?:tel|telefon|telephone|phone|mobile?|mobil|cell|fax|vat|tax|ust-?id\w*|steuernummer"
-    r"|company|registration|registered|reg|hrb|customer|kundennummer)\b"
-    r"(?:[ .:#/()+\-]|\b(?:no|nr|num|number|reg|id|in|gb|de)\b){0,12}[0-9][0-9 ./()\-]*",
+    r"(?:\b(?:tel|telefon|telephone|phone|mobile?|cell|fax|vat|tax|ust-?id\w*|steuernummer"
+    r"|company|registration|registered|hrb|po|purchase order)\b"
+    r"(?:[ .:#/()+\-]|\b(?:no|nr|num|number|reg|id|in)\b){0,12}(?:\b(?:gb|de|ie|nl|at|fr) ?)?"
+    r"|(?<!\w)\+)[0-9](?:[ ./()\-]{0,2}[0-9]){3,14}(?![ ./()\-]?[0-9])",
     re.IGNORECASE,
 )
+_EMAIL_ADDRESS = re.compile(r"\S+@\S+")
 _INTERNATIONAL = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,}")
 _LONG_NUMBER = re.compile(rf"[0-9](?:{_BETWEEN_LINES}[0-9]){{{SHORTEST_NUMBER - 1},}}")
 # Only amounts and days that stand alone. 12.34.56.78 is neither.
 _AMOUNT = re.compile(
     r"(?<![0-9.,/\-])(?:[0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]{1,5})[.,][0-9]{2}(?![0-9]|[.,/\-][0-9])"
 )
-_MONTH, _DAY = "(?:0?[1-9]|1[0-2])", "(?:0?[1-9]|[12][0-9]|3[01])"
+_MONTH_NUMBER, _DAY = "(?:0?[1-9]|1[0-2])", "(?:0?[1-9]|[12][0-9]|3[01])"
 _DATE = re.compile(
-    rf"(?<![0-9.,/\-])(?:20[0-9]{{2}}-{_MONTH}-{_DAY}"
-    rf"|(?:{_DAY}[./-]{_MONTH}|{_MONTH}[./-]{_DAY})[./-]20[0-9]{{2}})(?![0-9]|[.,/\-][0-9])"
-    r"|(?<![0-9])[0-9]{1,2}(?:st|nd|rd|th|\.)? [^\W\d_]{3,9}\.?,? 20[0-9]{2}(?![0-9])"
+    rf"(?<![0-9.,/\-])(?:20[0-9]{{2}}-{_MONTH_NUMBER}-{_DAY}"
+    rf"|(?:{_DAY}[./-]{_MONTH_NUMBER}|{_MONTH_NUMBER}[./-]{_DAY})[./-]20[0-9]{{2}})(?![0-9]|[.,/\-][0-9])"
+    rf"|(?<![0-9])[0-9]{{1,2}}(?:st|nd|rd|th|\.)? {MONTH},? 20[0-9]{{2}}(?![0-9])",
+    re.IGNORECASE,
 )
 
 
@@ -90,10 +101,6 @@ def find_accounts(lines: Sequence[str]) -> list[tuple[str, int]]:
     return list(once.items())
 
 
-def accounts_in(lines: Sequence[str]) -> tuple[str, ...]:
-    return tuple(account for account, _ in find_accounts(lines))
-
-
 def has_other_account(lines: Sequence[str], explained: Iterable[str | None]) -> bool:
     """Whether there is a long number near words about money that nobody explained.
 
@@ -107,14 +114,21 @@ def has_other_account(lines: Sequence[str], explained: Iterable[str | None]) -> 
     }
     # The longest first, or a short one would leave half of a long one behind.
     for item in sorted(known - {""}, key=len, reverse=True):
-        text = _whole(item).sub(_as_long, text)
-    for pattern in (_OTHER_NUMBER, _AMOUNT, _DATE):
-        text = pattern.sub(_as_long, text)
+        text = _whole(item).sub(_hidden, text)
+    text = _DATE.sub(_hidden, _AMOUNT.sub(_hidden, text))
     accounts = [item for item in known if _INTERNATIONAL.fullmatch(item)]
 
-    left = text.split("\n")
-    for position, line in enumerate(lines):
-        if not _ABOUT_MONEY.search(line.translate(_LOOK_ALIKES)):
+    about_money = [
+        bool(_ABOUT_MONEY.search(_EMAIL_ADDRESS.sub(" ", line.translate(_LOOK_ALIKES))))
+        for line in lines
+    ]
+    # "Tel" excuses a number, but not on a line that speaks about paying.
+    left = [
+        line if about else _OTHER_NUMBER.sub(_hidden, line)
+        for line, about in zip(text.split("\n"), about_money, strict=True)
+    ]
+    for position, about in enumerate(about_money):
+        if not about:
             continue
         near = "\n".join(left[max(0, position - LINES_AROUND) : position + LINES_AROUND + 1])
         for number in _LONG_NUMBER.findall(near):
@@ -130,8 +144,10 @@ def unplaced_number(
     """The reason to stop if there is another account. `where` is "email" or "document"."""
     if has_other_account(lines, explained):
         message = f"The {where} has a number near its bank details that we could not place."
-    elif _NEW_BANK.search(" ".join(lines)) and not find_accounts(lines):
-        message = f"The {where} speaks of a new bank, but we could not find the account."
+    elif _NEW_BANK.search(" ".join(lines)):
+        # Also if there is an account, because it can be the old one. decide.py leaves this
+        # reason out when the account is new.
+        message = f"The {where} speaks of new bank details."
     else:
         return ()
     return (reason("bank_unread", message, "bank_account"),)
@@ -158,6 +174,6 @@ def _whole(item: str) -> re.Pattern[str]:
     )
 
 
-def _as_long(match: re.Match[str]) -> str:
+def _hidden(match: re.Match[str]) -> str:
     """Something that is no number, with the same lines."""
     return "¤" + "\n" * match.group().count("\n") + "¤"
