@@ -398,6 +398,7 @@ def add_unusual(papers: Papers) -> None:
     phone = batch.invoice(carrier, 1)
     data = pdf_bytes(paper(carrier, phone, "Questions? Call 020 7946 0000"))
     papers.add(carrier.id, "pdf", data, [loads(phone)], [answer(phone)])
+    papers.batch.labels[-1]["known_miss"] = "A phone number below the bank details."
 
 
 def write(papers: Papers, folder: Path, recorded: Path) -> None:

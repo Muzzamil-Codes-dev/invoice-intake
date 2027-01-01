@@ -7,7 +7,9 @@ from importlib.resources import files
 from typing import Protocol
 
 import openai
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import ValidationError
+
+from invoice_intake.answer import Answer
 
 MOST_OUTPUT_TOKENS = 4_000  # far more than an invoice needs, so a runaway answer costs little
 SECONDS_TO_ANSWER = 60
@@ -42,33 +44,6 @@ If the document does not say something, answer null for it. Never guess.
 """
 
 
-class _Shape(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class Quoted(_Shape):
-    value: str  # exactly as it is written in the document
-    quote: str  # the value with the words around it, also exactly as written
-
-
-class AnswerLine(_Shape):
-    shipment: Quoted | None
-    description: Quoted | None
-    amount: Quoted | None
-
-
-class Answer(_Shape):
-    invoice_count: int
-    number: Quoted | None
-    issued_on: Quoted | None
-    currency: Quoted | None
-    lines: list[AnswerLine]
-    subtotal: Quoted | None
-    tax: Quoted | None
-    total: Quoted | None
-    bank_account: Quoted | None
-
-
 @dataclass(frozen=True)
 class Reply:
     answer: Answer
@@ -78,17 +53,6 @@ class Reply:
 
 class NoAnswer(Exception):
     """The message is one plain sentence for the person who gets the document."""
-
-
-@dataclass(frozen=True)
-class SavedAnswer:
-    """What came back for one part of a file, kept with the file."""
-
-    reader: str
-    answer: Answer | None
-    problem: str | None = None  # why there is no answer
-    input_tokens: int = 0
-    output_tokens: int = 0
 
 
 class Reader(Protocol):

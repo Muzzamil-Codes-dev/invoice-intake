@@ -12,7 +12,8 @@ from typing import Any
 from evaluation.documents import FOLDER
 from evaluation.score import DATABASE, run, score
 from evaluation.scratch_db import open_empty
-from invoice_intake.reader import Answer, RecordedReader, Reply
+from invoice_intake.answer import Answer
+from invoice_intake.reader import RecordedReader, Reply
 from invoice_intake.store import migrate
 
 Given = dict[str, Any]
@@ -145,6 +146,23 @@ MISTAKES: dict[str, Mistake] = {
 }
 
 
+def _values(answer: Answer) -> list[Any]:
+    """What the answer says, without the quotes. Only another value makes an answer wrong."""
+    singles = [
+        answer.number,
+        answer.issued_on,
+        answer.currency,
+        answer.subtotal,
+        answer.tax,
+        answer.total,
+        answer.bank_account,
+    ]
+    parts = [
+        part for line in answer.lines for part in (line.shipment, line.description, line.amount)
+    ]
+    return [answer.invoice_count, *[item and item.value for item in [*singles, *parts]]]
+
+
 class WrongReader:
     def __init__(self, mistake: Mistake) -> None:
         self.name = "wrong on purpose"
@@ -158,7 +176,7 @@ class WrongReader:
         if given["lines"]:
             self._mistake(given, text)
         wrong = Answer.model_validate(given)
-        self.changed += wrong != right
+        self.changed += _values(wrong) != _values(right)
         return Reply(wrong)
 
 

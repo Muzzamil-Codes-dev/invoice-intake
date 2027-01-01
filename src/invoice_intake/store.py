@@ -14,12 +14,12 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg.types.json import Jsonb
 
+from invoice_intake.answer import Answer, SavedAnswer
 from invoice_intake.checks import Reference, Shipment, shipment_key
 from invoice_intake.csv_reader import ColumnMap
 from invoice_intake.decide import Earlier
 from invoice_intake.document_text import Kind
 from invoice_intake.model import Decision, Invoice, Line, Reading, Reason
-from invoice_intake.reader import Answer, SavedAnswer
 from invoice_intake.values import number_key
 
 type Connection = psycopg.Connection[tuple[Any, ...]]

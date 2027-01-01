@@ -8,6 +8,8 @@ It would rather stop an invoice for nothing than miss one.
 import re
 from collections.abc import Iterable, Sequence
 
+from invoice_intake.model import Reason, reason
+
 SHORTEST_ACCOUNT = 15  # letters and digits of the shortest international account number
 
 # Two letters, two digits, a group for the bank, then groups that each have a digit in them.
@@ -46,3 +48,13 @@ def has_other_account(lines: Sequence[str], explained: Iterable[str | None]) -> 
             if _LONG_NUMBER.search(_DAY.sub(" ", near)):
                 return True
     return False
+
+
+def unplaced_number(
+    lines: Sequence[str], explained: Iterable[str | None], where: str
+) -> tuple[Reason, ...]:
+    """The reason to stop if there is another account. `where` is "email" or "document"."""
+    if not has_other_account(lines, explained):
+        return ()
+    message = f"The {where} has a number near its bank details that we could not place."
+    return (reason("bank_unread", message, "bank_account"),)

@@ -142,7 +142,7 @@ This costs nothing. It reads 42 made-up PDFs and emails with a stand-in for the 
 
 | Run on 1 January 2027 | |
 |---|---|
-| Wrong answers given | 634 |
+| Wrong answers given | 577 |
 | Wrong invoices loaded | 0 |
 | Clean ones loaded when the answers are right | 18 of 19 |
 

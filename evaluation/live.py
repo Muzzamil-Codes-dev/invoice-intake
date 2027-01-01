@@ -16,12 +16,12 @@ from pathlib import Path
 from evaluation.documents import FOLDER
 from evaluation.score import DATABASE, run, show
 from evaluation.scratch_db import open_empty
+from invoice_intake.answer import Answer
 from invoice_intake.csv_reader import Unreadable
 from invoice_intake.document_text import kind_of, split
 from invoice_intake.reader import (
     INSTRUCTIONS,
     MOST_OUTPUT_TOKENS,
-    Answer,
     NoAnswer,
     OpenAIReader,
     Reader,

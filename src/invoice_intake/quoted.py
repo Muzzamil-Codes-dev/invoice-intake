@@ -9,9 +9,11 @@ from collections.abc import Callable, Sequence
 from datetime import date
 from decimal import Decimal
 
-from invoice_intake.bank_lines import accounts_in, has_other_account
+from invoice_intake.answer import Answer, Quoted
+from invoice_intake.bank_lines import accounts_in, unplaced_number
 from invoice_intake.checks import bank_key
 from invoice_intake.csv_reader import LABELS, parse_currency
+from invoice_intake.find_in_text import as_written, holds, is_named, is_whole, line_at
 from invoice_intake.model import (
     Invoice,
     Line,
@@ -24,7 +26,6 @@ from invoice_intake.model import (
     reason,
     shipment_field,
 )
-from invoice_intake.reader import Answer, Quoted
 from invoice_intake.values import (
     CURRENCIES_FOR_SYMBOL,
     BadValue,
@@ -38,31 +39,6 @@ from invoice_intake.values import (
 )
 
 MOST_LINES = 200
-
-# Words in front of a value that say it is another one, and words that make it right again, as in
-# "Tax invoice number". Wrong sums show themselves. A wrong number or date would not.
-_OTHER_VALUE = {
-    "number": re.compile(
-        r"order|\bp\.?o\b|customer|account|client|shipment|\bvat\b|\btax\b|your ref|quote"
-        r"|bestell|kunden|sendung|steuer|\bust",
-        re.IGNORECASE,
-    ),
-    "issued_on": re.compile(
-        r"\bdue\b|pay|order|deliver|ship|collect|service|period|until|\bby\b"
-        r"|fällig|liefer|bestell|leistung|zahlbar|\bbis\b",
-        re.IGNORECASE,
-    ),
-    "total": re.compile(r"sub-? ?total|\bnet\b|zwischensumme|netto", re.IGNORECASE),
-}
-_RIGHT_VALUE = {
-    "number": re.compile(r"invoice|\bbill\b|rechnung", re.IGNORECASE),
-    "issued_on": re.compile(
-        r"invoice date|bill date|issued|date of (the )?invoice|rechnungsdatum", re.IGNORECASE
-    ),
-    "total": re.compile(
-        r"(?<!sub)(?<!sub[- ])total|gross|gesamt|brutto|due|payable", re.IGNORECASE
-    ),
-}
 
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _MONTH = (
@@ -86,10 +62,10 @@ def read_answer(
         found = "no invoice" if answer.invoice_count < 1 or not answer.lines else "more than one"
         message = f"We found {found} in this document. We need exactly one in each."
         return nothing_read(carrier_id, reason("not_read", message))
-    return _Answer(answer, lines, carrier_id, date_order).reading()
+    return _AnswerReading(answer, lines, carrier_id, date_order).reading()
 
 
-class _Answer:
+class _AnswerReading:
     def __init__(
         self, answer: Answer, lines: Sequence[str], carrier_id: str, date_order: DateOrder
     ) -> None:
@@ -103,7 +79,6 @@ class _Answer:
         self.shipments = {
             " ".join(line.shipment.value.split()) for line in answer.lines if line.shipment
         } - {""}
-        self.charge: str | None = None  # the shipment of the line being read, if any
 
     def reading(self) -> Reading:
         answer = self.answer
@@ -117,30 +92,29 @@ class _Answer:
                 raise BadValue("bad_value", "could be read in two ways, such as 1.234 or 1,234.")
             return parse_money(text, mark)
 
-        def amount(field: str, label: str, quoted: Quoted | None) -> Decimal | None:
-            return self._value(field, label, quoted, money, is_amount=True)
+        def amount(
+            field: str, label: str, quoted: Quoted | None, shipment: str | None = None
+        ) -> Decimal | None:
+            return self._value(field, label, quoted, money, shipment, is_amount=True)
 
         invoice_lines = []
         for n, line in enumerate(answer.lines, start=1):
-            self.charge = None
             shipment = self._value(
                 shipment_field(n), f"shipment number on line {n}", line.shipment, str
             )
-            self.charge = shipment
             description = self._value(
-                description_field(n), f"description on line {n}", line.description, str
+                description_field(n), f"description on line {n}", line.description, str, shipment
             )
             invoice_lines.append(
                 Line(
                     shipment,
                     description or "",
-                    amount(amount_field(n), f"amount on line {n}", line.amount),
+                    amount(amount_field(n), f"amount on line {n}", line.amount, shipment),
                 )
             )
 
-        self.charge = None
         self._look_for_other_shipments()
-        number = self._value("number", LABELS["number"], answer.number, parse_number)
+        number = self._value("number", LABELS["number"], answer.number, self._number)
         bank_account, sent_banks = self._bank(number)
         invoice = Invoice(
             carrier_id=self.carrier_id,
@@ -167,13 +141,15 @@ class _Answer:
         label: str,
         quoted: Quoted | None,
         parse: Callable[[str], T],
+        shipment: str | None = None,
         is_amount: bool = False,
     ) -> T | None:
+        """`shipment` is the one this has to stand with, for a price or a description."""
         if quoted is None or not quoted.value.strip():
             return None  # the checks say what is missing
         text = " ".join(quoted.value.split())
         try:
-            start = self._find(field, text, quoted.quote, is_amount)
+            start = self._find(field, text, quoted.quote, shipment, is_amount)
         except _NotThere:
             message = f"The {label} could not be found in the document, so we did not use it."
             self.problems.append(reason("bad_value", message, field))
@@ -185,27 +161,29 @@ class _Answer:
             self.problems.append(reason(error.code, f"The {label} {error.message}", field))
             return None
 
-    def _find(self, field: str, value: str, quote: str, is_amount: bool) -> int:
+    def _find(
+        self, field: str, value: str, quote: str, shipment: str | None, is_amount: bool
+    ) -> int:
         """Where the value starts in the document, inside the words the model quoted."""
-        quotes = [match.span() for match in _as_written(quote).finditer(self.text)]
-        for match in _as_written(value).finditer(self.text):
+        quotes = [match.span() for match in as_written(quote).finditer(self.text)]
+        for match in as_written(value).finditer(self.text):
             start, end = match.span()
             in_quote = any(first <= start and end <= last for first, last in quotes)
             if (
                 in_quote
-                and self._is_whole(start, end, is_amount)
-                and self._is_named(field, start)
-                and self._is_with_its_shipment(start)
+                and is_whole(self.text, start, end, is_amount)
+                and is_named(self.text, field, start)
+                and self._is_with_its_shipment(start, shipment)
             ):
                 return start
         raise _NotThere
 
-    def _is_with_its_shipment(self, start: int) -> bool:
+    def _is_with_its_shipment(self, start: int, shipment: str | None) -> bool:
         """False for a price or a description that stands beside another shipment."""
-        if self.charge is None:
+        if shipment is None:
             return True
-        beside = {item for item in self.shipments if _holds(self._line_at(start), item)}
-        return not beside or self.charge in beside
+        beside = {item for item in self.shipments if holds(line_at(self.text, start), item)}
+        return not beside or shipment in beside
 
     def _look_for_other_shipments(self) -> None:
         """A number that looks like our shipments, but is on none of the lines, means that the
@@ -221,59 +199,6 @@ class _Answer:
                     message = f"The document also names {found}, which is on none of these lines."
                     self.problems.append(reason("bad_value", message, "lines"))
                     return
-
-    def _is_whole(self, start: int, end: int, is_amount: bool) -> bool:
-        """False for 234.50 out of 1,234.50, and for 12.00 out of -12.00."""
-        before, after = self.text[:start][-3:], self.text[end : end + 4]
-        if re.search(r"\w\Z", before) or re.match(r"\w", after):
-            return False
-        # A mark belongs to the value when something else comes right on the other side of it.
-        if re.search(r"\w[.,/\-+]\Z", before) or re.match(r"[.,/\-+]\w", after):
-            return False
-        if not is_amount:
-            return True
-        thousands_apart = re.search(r"[0-9] \Z", before) and re.match(
-            r"[0-9]{3}(?![0-9])", self.text[start:]
-        )
-        minus = re.search(r"[-(\u2212]\s?[€£$]?\Z", before) or re.match(
-            r"\s?-(?!\w)|\s?CR\b", after
-        )
-        return not thousands_apart and not minus
-
-    def _is_named(self, field: str, start: int) -> bool:
-        """False if the words in front of it, or else above it, say it is something else."""
-        if field not in _OTHER_VALUE:
-            return True
-        if field == "number" and any(_holds(self.answer_number, item) for item in self.shipments):
-            return False
-        line_start = self.text.rfind("\n", 0, start) + 1
-        for words in (self.text[line_start:start], self._above(start)):
-            other = max((m.start() for m in _OTHER_VALUE[field].finditer(words)), default=-1)
-            right = max((m.start() for m in _RIGHT_VALUE[field].finditer(words)), default=-1)
-            if other != right:
-                return right > other
-        return True
-
-    @property
-    def answer_number(self) -> str:
-        return self.answer.number.value if self.answer.number else ""
-
-    def _line_at(self, start: int) -> str:
-        end = self.text.find("\n", start)
-        return self.text[self.text.rfind("\n", 0, start) + 1 : end if end >= 0 else None]
-
-    def _above(self, start: int) -> str:
-        """The words in the same column one line up, where a table has its headings."""
-        line_start = self.text.rfind("\n", 0, start) + 1
-        if line_start == 0:
-            return ""
-        left = start - line_start
-        width = re.match(r"\S+", self.text[start:])
-        right = left + (width.end() if width else 1)
-        for cell in re.finditer(r"\S+(?: \S+)*", self._line_at(line_start - 1)):
-            if cell.start() < right and left < cell.end():
-                return cell.group()
-        return ""
 
     def _decimal_mark(self) -> DecimalMark | None:
         """Worked out from all the amounts together. None if they do not settle it."""
@@ -303,22 +228,16 @@ class _Answer:
                 position = next(n for n, line in enumerate(self.lines, 1) if account in line)
                 self.sources["bank_account"] = (position, 1)
         sent = (*found, *([account] if account else []))
-        if has_other_account(self.lines, (*sent, number)):
-            message = "The document has a number near its bank details that we could not place."
-            self.problems.append(reason("bank_unread", message, "bank_account"))
+        self.problems += unplaced_number(self.lines, (*sent, number), "document")
         return account, tuple(dict.fromkeys(sent))
+
+    def _number(self, text: str) -> str:
+        if any(holds(text, shipment) for shipment in self.shipments):
+            raise BadValue("bad_value", "is the number of a shipment.")
+        return parse_number(text)
 
     def _date(self, text: str) -> date:
         return _date(text, self.date_order)
-
-
-def _holds(text: str, item: str) -> bool:
-    return bool(re.search(rf"(?<!\w){_as_written(item).pattern}(?!\w)", text))
-
-
-def _as_written(words: str) -> re.Pattern[str]:
-    """These words, with any space or new line between them. Matches nothing if there are none."""
-    return re.compile(r"\s+".join(re.escape(word) for word in words.split()) or r"(?!)")
 
 
 def _currency(text: str) -> str:

@@ -203,3 +203,9 @@ def test_an_email_with_nothing_in_it(data: bytes) -> None:
     with pytest.raises(Unreadable) as error:
         split(data, "email")
     assert error.value.code == "empty_file"
+
+
+def test_wide_letters_and_digits_become_usual_ones() -> None:
+    """Otherwise a bank account written in them would not be recognised."""
+    wide = "".join(chr(ord(letter) + 0xFEE0) for letter in "GB00TEST00000000")
+    assert "GB00TEST00000000" in " ".join(split(email(f"Pay to {wide}"), "email").parts[0].lines)

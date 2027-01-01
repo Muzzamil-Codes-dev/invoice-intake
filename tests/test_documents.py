@@ -5,8 +5,9 @@ from typing import Any
 import pytest
 
 from invoice_intake import review
+from invoice_intake.answer import Answer
 from invoice_intake.intake import FileResult, load_file
-from invoice_intake.reader import Answer, NoAnswer, Reply
+from invoice_intake.reader import NoAnswer, Reply
 from invoice_intake.store import Connection, Store
 from tests.test_document_text import email, pdf
 from tests.test_intake import HEADER, TODAY, codes, outcomes, ready, row  # noqa: F401

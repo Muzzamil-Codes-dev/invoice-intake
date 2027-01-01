@@ -37,7 +37,7 @@ export const REASONS = {
   },
   carrier_unknown: {
     label: "We do not know this carrier",
-    help: "Choose the carrier this file is from.",
+    help: "A CSV can be given to the right carrier here. Anything else has to be rejected and sent again.",
   },
   no_column_map: {
     label: "The file has a new layout",

@@ -8,7 +8,7 @@ from decimal import Decimal
 from invoice_intake.checks import PRICE_TOLERANCE
 from invoice_intake.correct import apply_corrections
 from invoice_intake.csv_reader import ColumnMap, Unreadable, read_csv, read_header
-from invoice_intake.intake import FileResult, judge, read, record
+from invoice_intake.intake import FileResult, judge, record
 from invoice_intake.layout import DELIMITERS, ENCODINGS, suggest
 from invoice_intake.model import (
     Decision,
@@ -20,6 +20,7 @@ from invoice_intake.model import (
     description_field,
     shipment_field,
 )
+from invoice_intake.readings import read
 from invoice_intake.store import (
     Connection,
     SavedDecision,

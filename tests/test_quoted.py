@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
+from invoice_intake.answer import Answer
 from invoice_intake.model import Reading
 from invoice_intake.quoted import read_answer
-from invoice_intake.reader import Answer
 from invoice_intake.values import DateOrder
 
 LINES = [
@@ -278,3 +278,30 @@ def test_labels_above_their_values() -> None:
     wrong = {"number": quoted("PO-7781"), "issued_on": quoted("30/05/2026")}
     found = problems(read(answer(**wrong), ABOVE))
     assert found == [("bad_value", "number"), ("bad_value", "issued_on")]
+
+
+def test_a_symbol_of_another_currency() -> None:
+    reading = read(
+        answer(total=quoted("$1,560.00", "Total GBP $1,560.00")), swapped("1,560.00", "$1,560.00")
+    )
+    assert problems(reading) == [("bad_value", "total")]
+
+
+def test_amounts_with_two_kinds_of_decimal_mark() -> None:
+    reading = read(
+        answer(tax=quoted("260,00", "VAT 260,00")), swapped("          260.00", "          260,00")
+    )
+    assert ("bad_value", "total") in problems(reading)
+    assert reading.invoice.total is None
+
+
+def test_two_accounts_when_the_model_named_none() -> None:
+    lines = [*LINES, "or to GB00 TEST 0000 0000 0009"]
+    reading = read(answer(bank_account=None), lines)
+    assert reading.invoice.bank_account is None
+    assert len(reading.sent_banks) == 2
+
+
+def test_too_many_lines() -> None:
+    many = [line("NF-20004", "Leeds to Hull, 4 pallets", "1,234.50")] * 201
+    assert problems(read(answer(lines=many))) == [("not_read", None)]

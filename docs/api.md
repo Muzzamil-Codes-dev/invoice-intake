@@ -90,7 +90,7 @@ The keys of `columns` are `number`, `issued_on`, `currency`, `shipment_ref`, `de
 - `reasons` are the reasons now, for one that is waiting. They can differ from when it arrived.
 - `earlier` is the loaded invoice with the same number, if there is one: `{"invoice_id": 3, "values": {...}, "line_count": 1}`. Accepting `same_number_different_content` replaces it.
 - `duplicate` is true when it is waiting but its invoice has been loaded from another file since.
-- `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below. It is always false for a PDF or an email.
+- `needs_layout` means the file did not match a saved layout, or its carrier is not known. There are no values to correct, so use the layout routes below. It is always false for a PDF or an email. One of those that nobody could read has the reason `not_read`, and can only be rejected.
 - A decision is `{"action", "changes": [{"field", "from", "to"}], "accepted": [reason], "note", "decided_at"}`. `action` is `loaded`, `duplicate`, `rejected` or `read_again`.
 - `suggestion` is what an AI assistant suggested, or `null`. See below.
 
